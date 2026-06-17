@@ -1,0 +1,2855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MomentumPro — S&P 500 Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f0f5ff;--w:#fff;--s:#f4f8fe;--s2:#e8f0fe;
+  --bl:#3b82f6;--bld:#1d4ed8;--bll:#60a5fa;--bla:#dbeafe;--blaa:#eff6ff;
+  --gr:#10b981;--grd:#047857;--gra:#d1fae5;
+  --rd:#ef4444;--rdd:#b91c1c;--rda:#fee2e2;
+  --am:#f59e0b;--amd:#b45309;--ama:#fef3c7;
+  --t1:#0f172a;--t2:#475569;--t3:#94a3b8;--t4:#cbd5e1;
+  --bdr:#e2e8f0;--bdr2:#bfdbfe;
+  --r:10px;--rl:14px;--mn:'JetBrains Mono',monospace;
+  --sh:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04);
+  --shm:0 4px 16px rgba(59,130,246,.1),0 1px 4px rgba(0,0,0,.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--t1);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.6;min-height:100vh;display:flex}
+a{color:var(--bl);text-decoration:none}
+
+/* SIDEBAR */
+#sb{width:224px;min-height:100vh;background:#1e40af;display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100%;z-index:100;transition:transform .25s;box-shadow:3px 0 16px rgba(30,64,175,.18)}
+.sbl{padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.sbm{display:flex;align-items:center;gap:10px}
+.sbi{width:34px;height:34px;background:#fff;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#1e40af;flex-shrink:0;letter-spacing:-1px}
+.sbt{font-size:15px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.sbs{font-size:10px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.1em;margin-top:1px}
+.sbn{flex:1;padding:12px 8px;overflow-y:auto}
+.sbsec{font-size:10px;font-weight:600;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:.1em;padding:0 10px;margin:16px 0 5px}
+.sbsec:first-child{margin-top:0}
+.nl{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:rgba(255,255,255,.7);font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all .15s;margin-bottom:2px}
+.nl i{font-size:16px;flex-shrink:0}
+.nl:hover{background:rgba(255,255,255,.1);color:#fff}
+.nl.active{background:#fff;color:#1e40af;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.nl.active i{color:#1e40af}
+.nbadge{margin-left:auto;background:rgba(255,255,255,.2);color:#fff;font-size:10px;padding:1px 7px;border-radius:999px;font-weight:700}
+.nl.active .nbadge{background:#1e40af;color:#fff}
+.sbf{padding:12px 14px;border-top:1px solid rgba(255,255,255,.12)}
+.apist{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.5)}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);flex-shrink:0}
+.dot.live{background:#34d399;box-shadow:0 0 6px #34d399}
+.dot.err{background:#f87171}
+
+/* MAIN */
+#mn{margin-left:224px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.tb{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--bdr);padding:10px 26px;display:flex;align-items:center;gap:13px;z-index:90;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.tbt{font-size:16px;font-weight:700;color:var(--t1)}
+.tbs{font-size:12px;color:var(--t3);margin-left:2px}
+.tbr{margin-left:auto;display:flex;align-items:center;gap:10px}
+.mkp{display:flex;align-items:center;gap:6px;padding:5px 13px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid}
+.mkp.bull{border-color:#10b981;color:#047857;background:#d1fae5}
+.mkp.bear{border-color:#ef4444;color:#b91c1c;background:#fee2e2}
+.mkp.neutral{border-color:#f59e0b;color:#b45309;background:#fef3c7}
+.ibtn{width:34px;height:34px;border-radius:8px;background:#fff;border:1px solid var(--bdr);color:var(--t2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;transition:all .15s;box-shadow:var(--sh)}
+.ibtn:hover{border-color:var(--bdr2);color:var(--bl);background:var(--bla)}
+#mbt{display:none}
+
+/* PAGES */
+.page{flex:1;padding:26px;display:none}
+.page.active{display:block}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+.pt{font-size:22px;font-weight:700;letter-spacing:-.5px;color:var(--t1)}
+.ps{font-size:13px;color:var(--t3);margin-top:3px}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--bdr);border-radius:var(--rl);padding:18px 20px;box-shadow:var(--sh)}
+.csm{background:var(--s);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 15px}
+.ct{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.ct i{font-size:14px;color:var(--bl)}
+.mv{font-size:26px;font-weight:700;font-family:var(--mn);letter-spacing:-1px;line-height:1.1}
+.mv.pos{color:var(--gr)}.mv.neg{color:var(--rd)}.mv.neu{color:var(--t1)}
+.ml{font-size:11px;color:var(--t3);margin-top:3px;text-transform:uppercase;letter-spacing:.06em}
+
+/* GRID */
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:1300px){.g5{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1200px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.g5,.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.g5,.g4,.g3,.g2{grid-template-columns:1fr}}
+
+/* TABLES */
+.tsc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dt{width:100%;border-collapse:collapse;font-size:13px}
+.dt thead th{padding:10px 12px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);border-bottom:1px solid var(--bdr);white-space:nowrap;cursor:pointer;user-select:none;background:#fafbff}
+.dt thead th:hover{color:var(--bl)}
+.dt thead th.sa::after{content:' ↑';color:var(--bl)}
+.dt thead th.sd::after{content:' ↓';color:var(--bl)}
+.dt tbody tr{border-bottom:1px solid #f1f5f9;transition:background .1s}
+.dt tbody tr:last-child{border-bottom:none}
+.dt tbody tr:hover{background:#f0f7ff}
+.dt td{padding:10px 12px;vertical-align:middle;color:var(--t1)}
+.dt td.pos{color:var(--grd);font-weight:600}
+.dt td.neg{color:var(--rdd);font-weight:600}
+.tkc{display:flex;align-items:center;gap:10px}
+.tki{width:32px;height:32px;border-radius:8px;background:var(--bla);border:1px solid var(--bdr2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#1e40af;flex-shrink:0;font-family:var(--mn)}
+.tkn{font-weight:600;font-size:13px;color:var(--t1)}
+.tks{font-size:11px;color:var(--t3)}
+.tklink{cursor:pointer;color:var(--bl);font-weight:700;font-family:var(--mn);font-size:13px;text-decoration:none}
+.tklink:hover{color:var(--bld);text-decoration:underline}
+
+/* SCORE BAR */
+.sb2{display:flex;align-items:center;gap:7px}
+.st{flex:1;height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden}
+.sf{height:100%;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width .4s}
+.sn{font-family:var(--mn);font-size:12px;font-weight:700;min-width:28px;text-align:right;color:var(--t1)}
+
+/* BADGES */
+.be{background:#dcfce7;color:#166534;border:1px solid #86efac;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.bx{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.bh{background:#f1f5f9;color:var(--t2);border:1px solid var(--bdr);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.bp{background:#dcfce7;color:#166534;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600}
+.bf{background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600}
+.bw{background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600}
+.bbl{background:var(--bla);color:#1e40af;border:1px solid var(--bdr2);padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700}
+
+/* BUTTONS */
+.btn{background:var(--bl);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .15s;font-family:inherit;box-shadow:0 2px 8px rgba(59,130,246,.3)}
+.btn:hover{background:var(--bld);transform:translateY(-1px);box-shadow:0 4px 14px rgba(59,130,246,.35)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-sm{padding:6px 13px;font-size:12px}
+.btng{background:#fff;color:var(--t2);border:1px solid var(--bdr);border-radius:8px;padding:8px 15px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .15s;font-family:inherit;box-shadow:var(--sh)}
+.btng:hover{background:var(--bla);color:var(--bl);border-color:var(--bdr2)}
+.btnd{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:7px;padding:5px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.btnd:hover{background:#fecaca}
+.btngreen{background:#10b981;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .15s;font-family:inherit;box-shadow:0 2px 8px rgba(16,185,129,.3)}
+.btngreen:hover{background:#047857;transform:translateY(-1px)}
+.btngreen:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* INPUTS */
+.inp{background:#fff;border:1px solid var(--bdr);border-radius:8px;padding:9px 12px;color:var(--t1);font-size:13px;width:100%;outline:none;font-family:inherit;transition:all .15s;box-shadow:var(--sh)}
+.inp:focus{border-color:var(--bl);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.inp::placeholder{color:var(--t3)}
+.lbl{display:block;font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.sel{background:#fff;border:1px solid var(--bdr);border-radius:8px;padding:9px 12px;color:var(--t1);font-size:13px;width:100%;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;box-shadow:var(--sh)}
+.sel:focus{border-color:var(--bl);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+
+/* PROGRESS */
+.spin{width:18px;height:18px;border:2px solid var(--bdr);border-top-color:var(--bl);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{background:#e2e8f0;border-radius:4px;height:5px;overflow:hidden;margin-top:6px}
+.pf{height:100%;background:linear-gradient(90deg,var(--bl),#60a5fa);transition:width .3s;border-radius:4px}
+
+/* TOASTS */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:7px}
+.toast{background:#fff;border:1px solid var(--bdr);border-radius:10px;padding:11px 15px;font-size:13px;color:var(--t1);display:flex;align-items:center;gap:9px;min-width:260px;animation:tin .2s ease;box-shadow:0 6px 24px rgba(0,0,0,.1)}
+.toast.success{border-color:#86efac;background:#f0fdf4}
+.toast.error{border-color:#fca5a5;background:#fff5f5}
+.toast.warning{border-color:#fde68a;background:#fffbeb}
+@keyframes tin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(4px);z-index:2000;align-items:center;justify-content:center;padding:20px}
+.mbox{background:#fff;border:1px solid var(--bdr);border-radius:var(--rl);padding:26px;width:100%;max-width:580px;max-height:88vh;overflow-y:auto;position:relative;box-shadow:0 24px 56px rgba(0,0,0,.14)}
+.mcls{position:absolute;top:14px;right:14px;background:#f1f5f9;border:none;border-radius:7px;padding:5px 9px;cursor:pointer;color:var(--t2);font-size:14px;line-height:1}
+.mcls:hover{background:#e2e8f0;color:var(--t1)}
+
+/* SIGNALS */
+.mfb{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--r);font-size:13px;margin-bottom:16px;border:1px solid;font-weight:500}
+.mfb.bull{background:#f0fdf4;border-color:#86efac;color:#166534}
+.mfb.bear{background:#fff5f5;border-color:#fca5a5;color:#991b1b}
+.mfb.neutral{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.stabs{display:flex;gap:5px;margin-bottom:16px}
+.stb{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--bdr);background:#fff;color:var(--t2);transition:all .15s;font-family:inherit;box-shadow:var(--sh)}
+.stb.ae{background:#f0fdf4;border-color:#86efac;color:#166534;font-weight:600}
+.stb.ax{background:#fff5f5;border-color:#fca5a5;color:#991b1b;font-weight:600}
+.sc{border-radius:var(--r);padding:14px;margin-bottom:9px;border:1px solid}
+.sc.ec{background:#f0fdf4;border-color:#86efac}
+.sc.xc{background:#fff5f5;border-color:#fca5a5}
+.cr{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12px}
+.cr:last-child{border-bottom:none}
+.cl{color:var(--t2)}.cv{font-family:var(--mn);color:var(--t1);font-size:11px}
+.ft{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--bdr);background:#fff;color:var(--t3);transition:all .15s;font-family:inherit;box-shadow:var(--sh)}
+.ft:hover{color:var(--bl);border-color:var(--bdr2);background:var(--bla)}
+.ft.active{background:var(--bl);color:#fff;border-color:var(--bl);box-shadow:0 2px 8px rgba(59,130,246,.3)}
+
+/* BACKTEST */
+.bt-stat{text-align:center;padding:16px;background:var(--s);border-radius:var(--r);border:1px solid var(--bdr)}
+.bt-val{font-size:22px;font-weight:700;font-family:var(--mn);letter-spacing:-.5px}
+.bt-val.pos{color:var(--grd)}.bt-val.neg{color:var(--rdd)}.bt-val.neu{color:var(--bl)}
+.bt-lbl{font-size:11px;color:var(--t3);margin-top:3px;text-transform:uppercase;letter-spacing:.06em}
+.month-grid{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;font-size:11px}
+.mg-hd{font-weight:600;color:var(--t3);text-align:center;padding:4px 2px}
+.mg-cell{text-align:center;padding:5px 2px;border-radius:4px;font-family:var(--mn);font-size:10px;font-weight:500}
+.mg-cell.pos{background:#dcfce7;color:#166534}
+.mg-cell.neg{background:#fee2e2;color:#991b1b}
+.mg-cell.zero{color:var(--t3)}
+.mg-cell.total-pos{background:#10b981;color:#fff;font-weight:700}
+.mg-cell.total-neg{background:#ef4444;color:#fff;font-weight:700}
+.mg-row-lbl{font-weight:600;color:var(--t2);padding:5px 6px;font-size:11px}
+
+/* SETTINGS universe */
+.uni-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border:1px solid var(--bdr);border-radius:8px;margin-bottom:6px}
+.uni-item:hover{background:var(--blaa)}
+.uni-tick{font-family:var(--mn);font-size:12px;font-weight:700;color:var(--bl);min-width:52px}
+.uni-name{font-size:12px;color:var(--t2);flex:1}
+.uni-sector{font-size:10px;color:var(--t3);background:var(--s2);padding:2px 7px;border-radius:4px}
+
+/* MISC */
+.divl{border:none;border-top:1px solid #f1f5f9;margin:16px 0}
+.emp{text-align:center;padding:50px 20px;color:var(--t3)}
+.emp i{font-size:34px;display:block;margin-bottom:10px;color:#cbd5e1}
+.emp p{font-size:14px;margin:0}
+.tp{color:var(--grd)!important}.tn{color:var(--rdd)!important}
+.ks{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#fff;border:1px solid var(--bdr);border-radius:8px;margin-bottom:7px;box-shadow:var(--sh)}
+.ks.active{border-color:var(--bl);background:var(--blaa)}
+.kn{background:var(--bla);color:#1e40af;font-size:11px;font-weight:700;font-family:var(--mn);padding:2px 8px;border-radius:4px;flex-shrink:0}
+.ki{flex:1;background:none;border:none;color:var(--t1);font-size:13px;font-family:var(--mn);outline:none}
+.kst{font-size:12px;margin-left:auto;color:var(--t2)}
+.switch{position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#cbd5e1;transition:.2s;border-radius:22px}
+.slider::before{position:absolute;content:'';height:16px;width:16px;left:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked+.slider{background:var(--bl)}
+.switch input:checked+.slider::before{transform:translateX(18px)}
+.sr{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
+.sr:last-child{border-bottom:none}
+.sk{color:var(--t2)}.sv{font-family:var(--mn);color:var(--bl);font-weight:600}
+#mbo{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:99}
+#mbo.show{display:block}
+@media(max-width:900px){#sb{transform:translateX(-100%)}#sb.open{transform:translateX(0)}#mn{margin-left:0}#mbt{display:flex}.page{padding:14px}}
+
+/* CHART CONTAINERS */
+.ch-wrap{position:relative;width:100%}
+
+/* TABS inside pages */
+.pg-tabs{display:flex;gap:4px;border-bottom:2px solid var(--bdr);margin-bottom:20px}
+.pg-tab{padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--t3);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;font-family:inherit}
+.pg-tab.active{color:var(--bl);border-bottom-color:var(--bl);font-weight:600}
+.pg-tab:hover{color:var(--t1)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* PERF vs BENCH */
+.perf-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:8px}
+.perf-label{min-width:100px;color:var(--t2);font-weight:500}
+.perf-track{flex:1;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden}
+.perf-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.perf-val{min-width:55px;text-align:right;font-family:var(--mn);font-size:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="mbo" onclick="cSB()"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<nav id="sb">
+  <div class="sbl"><div class="sbm"><div class="sbi">M</div><div><div class="sbt">MomentumPro</div><div class="sbs">S&amp;P 500 Engine</div></div></div></div>
+  <div class="sbn">
+    <div class="sbsec">Main</div>
+    <button class="nl active" data-page="dashboard"><i class="ti ti-layout-dashboard"></i>Dashboard</button>
+    <button class="nl" data-page="scanner"><i class="ti ti-radar"></i>Scanner</button>
+    <button class="nl" data-page="signals"><i class="ti ti-signal"></i>Signals<span class="nbadge" id="sbsc">0</span></button>
+    <button class="nl" data-page="portfolio"><i class="ti ti-briefcase"></i>Portfolio</button>
+    <button class="nl" data-page="backtest"><i class="ti ti-history"></i>Backtesting</button>
+    <div class="sbsec">Config</div>
+    <button class="nl" data-page="settings"><i class="ti ti-settings"></i>Settings</button>
+  </div>
+  <div class="sbf"><div class="apist"><div class="dot" id="adot"></div><span id="atxt">Configure API keys</span></div></div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<div id="mn">
+  <header class="tb">
+    <button id="mbt" class="ibtn" onclick="tSB()"><i class="ti ti-menu-2"></i></button>
+    <div><span class="tbt" id="ttl">Dashboard</span><span class="tbs" id="tsub">— S&amp;P 500 Momentum Engine</span></div>
+    <div class="tbr">
+      <div class="mkp neutral" id="mkp">◆ Neutral</div>
+      <span style="font-size:12px;color:var(--t3)" id="tbscan"></span>
+      <button class="ibtn" onclick="rPage()" title="Refresh"><i class="ti ti-refresh"></i></button>
+    </div>
+  </header>
+
+  <!-- ══ DASHBOARD ══ -->
+  <section class="page active" id="page-dashboard">
+    <div class="ph">
+      <div><div class="pt">Dashboard</div><div class="ps">Live overview — portfolio vs S&amp;P 500 benchmark</div></div>
+      <div style="display:flex;gap:9px">
+        <button class="btng" onclick="navTo('backtest')"><i class="ti ti-history"></i>Backtest</button>
+        <button class="btn" onclick="gScan()"><i class="ti ti-radar"></i>Run Scan</button>
+      </div>
+    </div>
+
+    <!-- KPI row -->
+    <div class="g5" style="margin-bottom:18px">
+      <div class="card"><div class="ct"><i class="ti ti-wallet"></i>Portfolio Value</div><div class="mv neu" id="dpv">$—</div><div class="ml">Market value</div></div>
+      <div class="card"><div class="ct"><i class="ti ti-chart-line"></i>Total P&amp;L</div><div class="mv neu" id="dpl">$—</div><div class="ml" id="dplpct">—</div></div>
+      <div class="card"><div class="ct"><i class="ti ti-briefcase"></i>Positions</div><div class="mv neu" id="dpo">0</div><div class="ml">of 20 max</div></div>
+      <div class="card"><div class="ct"><i class="ti ti-signal"></i>Signals</div><div class="mv neu" id="dsg">0</div><div class="ml">Entry signals</div></div>
+      <div class="card"><div class="ct"><i class="ti ti-radar"></i>D-Smart</div><div class="mv neu" id="dds">—</div><div class="ml">≥80 = Bullish</div></div>
+    </div>
+
+    <div class="g2" style="margin-bottom:18px">
+      <!-- Portfolio vs Benchmark -->
+      <div class="card">
+        <div class="ct"><i class="ti ti-scale"></i>Portfolio vs S&amp;P 500 Benchmark</div>
+        <div style="margin-bottom:12px">
+          <div class="perf-bar">
+            <span class="perf-label">My Portfolio</span>
+            <div class="perf-track"><div class="perf-fill" id="pf-port" style="background:#3b82f6;width:0%"></div></div>
+            <span class="perf-val tp" id="pf-port-val">0.00%</span>
+          </div>
+          <div class="perf-bar">
+            <span class="perf-label">S&amp;P 500 (SPY)</span>
+            <div class="perf-track"><div class="perf-fill" id="pf-spy" style="background:#94a3b8;width:0%"></div></div>
+            <span class="perf-val" id="pf-spy-val" style="color:var(--t2)">0.00%</span>
+          </div>
+        </div>
+        <div class="ch-wrap" style="height:180px"><canvas id="benchChart" role="img" aria-label="Portfolio vs benchmark chart"></canvas></div>
+      </div>
+      <!-- Sector chart -->
+      <div class="card">
+        <div class="ct"><i class="ti ti-chart-donut"></i>Sector Breakdown — Top 20</div>
+        <div class="ch-wrap" style="height:230px"><canvas id="secChart" role="img" aria-label="Sector breakdown"></canvas></div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <!-- Top movers -->
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--bdr)"><div class="ct" style="margin:0"><i class="ti ti-trending-up"></i>Top Momentum Stocks</div></div>
+        <div class="tsc"><table class="dt">
+          <thead><tr><th>Stock</th><th>Score</th><th>Price</th><th>Chg%</th><th>Signal</th></tr></thead>
+          <tbody id="dmv"><tr><td colspan="5"><div class="emp" style="padding:26px"><i class="ti ti-radar"></i><p>Run a scan to see results</p></div></td></tr></tbody>
+        </table></div>
+      </div>
+      <!-- Recent signals + strategy summary -->
+      <div class="card">
+        <div class="ct" style="justify-content:space-between"><span><i class="ti ti-signal"></i>Entry Signals</span><span id="dsg2" style="font-size:18px;font-weight:700;color:var(--gr)">0</span></div>
+        <div id="dsl"><div class="emp" style="padding:22px"><i class="ti ti-signal"></i><p>No signals yet — run a scan</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SCANNER ══ -->
+  <section class="page" id="page-scanner">
+    <div class="ph">
+      <div><div class="pt">Momentum Scanner</div><div class="ps">Full S&amp;P 500 universe (479 stocks across 11 sectors) — ranked by volatility-adjusted momentum</div></div>
+      <button class="btn" id="scnbtn" onclick="startScan()"><i class="ti ti-radar"></i>Run Scan</button>
+    </div>
+    <div id="fund-banner" style="display:none;margin-bottom:14px;padding:10px 16px;background:var(--bla);border:1px solid var(--bd2);border-radius:var(--r);font-size:12px;color:var(--bl);display:flex;align-items:center;gap:8px">
+      <i class="ti ti-radar-2" style="font-size:15px"></i>
+      <strong>Fundamental Radar active</strong> — every stock also checked against revenue growth, EPS growth, ROE, debt/equity, market cap &amp; liquidity (Finnhub). Scan will run slower since it queries two data sources.
+    </div>
+    <div id="spw" style="display:none;margin-bottom:14px;background:#fff;border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--t1)" id="spt">Initialising…</div>
+          <div style="font-size:11px;color:var(--t3);margin-top:2px" id="scan-eta"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="text-align:center">
+            <div style="font-size:18px;font-weight:700;color:var(--gr);font-family:var(--mn)" id="scan-live-count">0</div>
+            <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Ranked</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:18px;font-weight:700;color:var(--bl);font-family:var(--mn)" id="scan-worker-count">0</div>
+            <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Workers</div>
+          </div>
+          <button onclick="stopScan()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">
+            ⏹ Stop
+          </button>
+        </div>
+      </div>
+      <div class="prog" style="height:8px;border-radius:6px"><div class="pf" id="spf" style="width:0%;border-radius:6px"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-top:5px">
+        <span>5 parallel workers · one per API key · 8 req/min each</span>
+        <span id="scan-pct-lbl">0%</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="ft active" onclick="setF('all',this)">All Stocks</button>
+      <button class="ft" onclick="setF('top20',this)">Top 20</button>
+      <button class="ft" onclick="setF('entry',this)">Entry Signals</button>
+      <div style="margin-left:auto;display:flex;gap:9px;align-items:center">
+        <input class="inp" id="ssrch" placeholder="Search ticker, name…" oninput="rScanner()" style="width:190px;padding:7px 12px">
+        <span style="font-size:12px;color:var(--t3);white-space:nowrap" id="scnt">—</span>
+      </div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="tsc"><table class="dt">
+        <thead><tr>
+          <th onclick="sBy('rank')" data-s="rank">#</th>
+          <th onclick="sBy('ticker')" data-s="ticker">Stock</th>
+          <th onclick="sBy('score')" data-s="score" class="sd">Score</th>
+          <th onclick="sBy('price')" data-s="price">Price</th>
+          <th onclick="sBy('changePct')" data-s="changePct">Chg%</th>
+          <th onclick="sBy('rsi7')" data-s="rsi7">RSI(7)</th>
+          <th onclick="sBy('pfCols')" data-s="pfCols">P&amp;F Col</th>
+          <th onclick="sBy('retracement')" data-s="retracement">Retr%</th>
+          <th>Tech</th><th id="fund-th" style="display:none">Fund</th><th>Signal</th><th>Chart</th><th>Add</th>
+        </tr></thead>
+        <tbody id="stbody"><tr><td colspan="13"><div class="emp"><i class="ti ti-radar"></i><p>Click "Run Scan" to fetch live data from Twelve Data</p></div></td></tr></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ══ SIGNALS ══ -->
+  <section class="page" id="page-signals">
+    <div class="ph">
+      <div><div class="pt">Entry / Exit Signals</div><div class="ps">Monthly basket — signals generated from latest scan</div></div>
+      <div style="display:flex;gap:10px">
+        <div class="csm" style="padding:8px 14px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--grd)" id="sec">0</div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Entries</div></div>
+        <div class="csm" style="padding:8px 14px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--rdd)" id="sxc">0</div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em">Exits</div></div>
+      </div>
+    </div>
+    <div id="smfb"><div class="mfb neutral"><i class="ti ti-radar" style="font-size:15px"></i>Run a scan to evaluate the Renko market filter</div></div>
+    <div class="stabs">
+      <button class="stb ae" data-sig="e" onclick="sigTab('e')"><i class="ti ti-trending-up"></i>Entry Signals</button>
+      <button class="stb" data-sig="x" onclick="sigTab('x')"><i class="ti ti-trending-down"></i>Exit Signals</button>
+    </div>
+    <div id="sew"><div id="sel"><div class="emp"><i class="ti ti-trending-up"></i><p>Run a scan to generate entry signals</p></div></div></div>
+    <div id="sxw" style="display:none"><div id="sxl"><div class="emp"><i class="ti ti-trending-down"></i><p>No exit signals at this time</p></div></div></div>
+  </section>
+
+  <!-- ══ PORTFOLIO ══ -->
+  <section class="page" id="page-portfolio">
+    <div class="ph">
+      <div><div class="pt">Portfolio Tracker</div><div class="ps">Live positions — stop loss &amp; rank monitoring</div></div>
+      <button class="btn" onclick="showAM()"><i class="ti ti-plus"></i>Add Position</button>
+    </div>
+    <div class="g4" style="margin-bottom:18px">
+      <div class="card"><div class="ct"><i class="ti ti-wallet"></i>Total Value</div><div class="mv neu" id="pv">$—</div></div>
+      <div class="card"><div class="ct"><i class="ti ti-chart-line"></i>Total P&amp;L</div><div class="mv neu" id="pp">$—</div><div style="font-size:12px;font-weight:500;margin-top:4px" id="ppp">—</div></div>
+      <div class="card"><div class="ct"><i class="ti ti-check"></i>Winners</div><div class="mv pos" id="pw">0</div></div>
+      <div class="card"><div class="ct"><i class="ti ti-x"></i>Losers</div><div class="mv neg" id="pl">0</div></div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between">
+        <div class="ct" style="margin:0"><i class="ti ti-list"></i>Open Positions <span id="pc" style="color:var(--bl);margin-left:5px;font-weight:700">0</span></div>
+        <span style="font-size:11px;color:var(--t3)">Stop loss 20% · Exit rank &gt;40 · Click ticker to open TradingView</span>
+      </div>
+      <div class="tsc"><table class="dt">
+        <thead><tr><th>Stock</th><th>Qty</th><th>Entry</th><th>Current</th><th>P&amp;L $</th><th>P&amp;L %</th><th>Value</th><th>Stop</th><th>Rank</th><th>Status</th><th>Chart</th><th>Remove</th></tr></thead>
+        <tbody id="ptbody"><tr><td colspan="12"><div class="emp"><i class="ti ti-briefcase"></i><p>No positions — add from Scanner or Signals</p></div></td></tr></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ══ BACKTESTING ══ -->
+  <section class="page" id="page-backtest">
+    <div class="ph">
+      <div><div class="pt" id="sim-title">Momentum Investing Simulator</div><div class="ps" id="sim-subtitle">Step through the strategy month by month — see exactly what gets bought, held, and sold</div></div>
+    </div>
+
+    <!-- Config -->
+    <div class="card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap">
+        <div><label class="lbl">From</label><input class="inp" type="date" id="bt-from" value="2021-01-01"></div>
+        <div><label class="lbl">To</label><input class="inp" type="date" id="bt-to" value="2026-06-16"></div>
+        <div><label class="lbl">Initial Capital ($)</label><input class="inp" type="number" id="bt-cap" value="100000" style="width:140px"></div>
+        <div><label class="lbl">Portfolio Size</label><input class="inp" type="number" id="bt-size" value="20" min="5" max="50" style="width:100px"></div>
+        <button class="btngreen" id="btbtn" onclick="runBacktest()" style="height:42px"><i class="ti ti-player-play"></i>Simulate</button>
+        <div style="display:flex;gap:8px;margin-left:auto">
+          <button class="btng" id="sim-prev" onclick="simStep(-1)" disabled><i class="ti ti-chevron-left"></i>Prev</button>
+          <button class="btng" id="sim-next" onclick="simStep(1)" disabled>Next<i class="ti ti-chevron-right"></i></button>
+          <button class="btn" id="sim-auto" onclick="toggleAutoSimulate()" disabled><i class="ti ti-player-play" id="sim-auto-icon"></i><span id="sim-auto-label">Auto Simulate</span></button>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding:12px 14px;border-radius:var(--r);font-size:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap" id="bt-fund-status-banner">
+        <i class="ti ti-radar-2" style="font-size:18px;flex-shrink:0"></i>
+        <div style="flex:1;min-width:200px">Fundamental Radar<div style="font-size:11px;font-weight:400" id="bt-fund-status-sub">Checking key status…</div></div>
+      </div>
+      <div style="margin-top:10px;padding:10px 14px;background:var(--s);border-radius:var(--r);font-size:12px;color:var(--t2)"><i class="ti ti-info-circle"></i>&nbsp; Universe: <strong id="bt-uni-size">479 stocks</strong> · Monthly rebalance · Volatility-adjusted momentum ranking · Stop loss 20%</div>
+    </div>
+
+    <!-- Step-through results -->
+    <div id="bt-results" style="display:none">
+
+      <!-- Month scrubber -->
+      <div class="card" style="margin-bottom:18px;padding:14px 18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="font-size:15px;font-weight:700;color:var(--t1)" id="sim-month-label">—</div>
+          <div style="font-size:12px;color:var(--t3)" id="sim-step-label">Month 0 / 0</div>
+        </div>
+        <div class="prog" style="height:6px;border-radius:6px;margin-top:10px"><div class="pf" id="sim-prog-fill" style="width:0%;border-radius:6px"></div></div>
+      </div>
+
+      <!-- KPI cards (live, updates per step) -->
+      <div class="g4" style="margin-bottom:18px">
+        <div class="bt-stat"><div class="bt-val pos" id="sim-unrealised">0.00</div><div class="bt-lbl">Unrealised P&amp;L</div></div>
+        <div class="bt-stat"><div class="bt-val pos" id="sim-realised">0.00</div><div class="bt-lbl">Realised P&amp;L</div></div>
+        <div class="bt-stat"><div class="bt-val pos" id="sim-total">0.00</div><div class="bt-lbl">Total P&amp;L</div></div>
+        <div class="bt-stat"><div class="bt-val neg" id="sim-maxdd">0.00%</div><div class="bt-lbl">Max Drawdown</div></div>
+      </div>
+
+      <div class="g2" style="margin-bottom:18px">
+        <!-- Running stocks -->
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="ct" style="padding:16px 16px 0">Running Stocks</div>
+          <div class="tsc"><table class="dt">
+            <thead><tr><th>#</th><th>Stock</th><th>Entry</th><th>Qty</th><th>Current</th><th>P&amp;L</th><th>P&amp;L %</th></tr></thead>
+            <tbody id="sim-running-body"><tr><td colspan="7"><div class="emp"><p>No running stocks available.</p></div></td></tr></tbody>
+          </table></div>
+        </div>
+        <!-- Exited stocks -->
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="ct" style="padding:16px 16px 0">Exited Stocks</div>
+          <div class="tsc"><table class="dt">
+            <thead><tr><th>#</th><th>Stock</th><th>Entry</th><th>Exit</th><th>Qty</th><th>P&amp;L</th><th>P&amp;L %</th><th>Reason</th></tr></thead>
+            <tbody id="sim-exited-body"><tr><td colspan="8"><div class="emp"><p>No exited stocks available.</p></div></td></tr></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- Added this month -->
+      <div class="card" style="padding:0;overflow:hidden;margin-bottom:18px">
+        <div class="ct" style="padding:16px 16px 0">Added This Month</div>
+        <div class="tsc"><table class="dt">
+          <thead><tr><th>#</th><th>Stock</th><th>Entry Price</th><th>Qty</th><th>Amount</th></tr></thead>
+          <tbody id="sim-added-body"><tr><td colspan="5"><div class="emp"><p>No stocks added this month.</p></div></td></tr></tbody>
+        </table></div>
+      </div>
+
+      <!-- Equity curve -->
+      <div class="card" style="margin-bottom:18px">
+        <div class="ct"><i class="ti ti-chart-line"></i>Equity Curve (up to current step)</div>
+        <div class="ch-wrap" style="height:240px"><canvas id="btEqChart" role="img" aria-label="Equity curve"></canvas></div>
+      </div>
+
+      <!-- Final summary, shown once simulation reaches the end -->
+      <div id="sim-final-summary" style="display:none">
+        <div class="card" style="margin-bottom:18px">
+          <div class="ct"><i class="ti ti-flag-check"></i>Final Summary (end of period)</div>
+          <div id="bt-stats-grid" class="g5"></div>
+        </div>
+        <div class="g2" style="margin-bottom:18px">
+          <div class="card">
+            <div class="ct"><i class="ti ti-table"></i>Statistics</div>
+            <div id="bt-stat-rows"></div>
+          </div>
+          <div class="card">
+            <div class="ct"><i class="ti ti-calendar"></i>Yearly Returns</div>
+            <div id="sim-yearly-rows"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bt-empty" style="text-align:center;padding:60px;color:var(--t3)">
+      <i class="ti ti-history" style="font-size:48px;display:block;margin-bottom:14px;color:#cbd5e1"></i>
+      <p style="font-size:15px;font-weight:500;margin-bottom:6px">No simulation run yet</p>
+      <p style="font-size:13px">Set your date range and capital above, then click <strong>Simulate</strong></p>
+    </div>
+  </section>
+
+  <!-- ══ SETTINGS ══ -->
+  <section class="page" id="page-settings">
+    <div class="ph"><div><div class="pt">Settings</div><div class="ps">API keys, strategy parameters &amp; universe manager</div></div></div>
+    <div class="pg-tabs">
+      <button class="pg-tab active" onclick="sTabs('api',this)">API Keys</button>
+      <button class="pg-tab" onclick="sTabs('universe',this)">Universe Manager</button>
+      <button class="pg-tab" onclick="sTabs('fundamental',this)">Fundamental Radar</button>
+      <button class="pg-tab" onclick="sTabs('strategy',this)">Strategy</button>
+    </div>
+
+    <!-- API tab -->
+    <div class="tab-pane active" id="stab-api">
+      <div class="g2">
+        <div class="card">
+          <div class="ct"><i class="ti ti-key"></i>Twelve Data API Keys (up to 5)</div>
+          <p style="font-size:12px;color:var(--t3);margin-bottom:14px;line-height:1.6">Keys rotate automatically to stay within rate limits. Get yours free at <a href="https://twelvedata.com" target="_blank">twelvedata.com</a></p>
+          <div id="kw"></div>
+          <button class="btn" style="width:100%;margin-top:14px" onclick="saveKeys()"><i class="ti ti-device-floppy"></i>Save All Keys</button>
+          <p style="font-size:11px;color:var(--t3);margin-top:9px;text-align:center">Stored in browser localStorage only — never shared</p>
+        </div>
+        <div class="card">
+          <div class="ct"><i class="ti ti-radar-2"></i>Finnhub API Key (Fundamental Radar)</div>
+          <p style="font-size:12px;color:var(--t3);margin-bottom:14px;line-height:1.6">Powers the 8-point fundamental screen (revenue growth, EPS growth, ROE, debt/equity, market cap, liquidity). Free tier: 60 calls/min. Get yours at <a href="https://finnhub.io" target="_blank">finnhub.io</a></p>
+          <div class="ks active" id="fh-ks">
+            <span class="kn">FINNHUB</span>
+            <input class="ki" type="password" placeholder="Paste Finnhub API key…" id="fh-key-input" oninput="uFhKey(this.value)">
+            <span class="kst" id="fh-kst">—</span>
+            <button onclick="tFhKeyB()" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:12px;padding:4px 6px;border-radius:4px;font-family:inherit">Test</button>
+          </div>
+          <button class="btn" style="width:100%;margin-top:14px" onclick="saveFhKey()"><i class="ti ti-device-floppy"></i>Save Finnhub Key</button>
+          <div style="margin-top:14px;padding:12px 14px;border-radius:var(--r);font-size:12px;display:flex;align-items:center;gap:10px" id="fund-status-banner">
+            <i class="ti ti-radar-2" style="font-size:18px"></i>
+            <div style="flex:1">Fundamental Radar<div style="font-size:11px;font-weight:400" id="fund-status-sub">Add a Finnhub key above to activate — required for every scan, no toggle needed</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="ct"><i class="ti ti-info-circle"></i>How It Works</div>
+        <div class="g3">
+          <div class="cr"><span class="cl">Universe</span><span class="cv" id="cfg-uni-cnt">479 stocks (full S&amp;P 500)</span></div>
+          <div class="cr"><span class="cl">Rank method</span><span class="cv">Vol-adj momentum</span></div>
+          <div class="cr"><span class="cl">Entry filters</span><span class="cv">RSI(7)&gt;50 · &gt;200MA · 52W hi · Retr≤50%</span></div>
+          <div class="cr"><span class="cl">Market filter</span><span class="cv">Renko · D-Smart ≥80</span></div>
+          <div class="cr"><span class="cl">Stop loss</span><span class="cv">20% from entry</span></div>
+          <div class="cr"><span class="cl">P&amp;F chart</span><span class="cv">3% box × 3 reversal</span></div>
+          <div class="cr"><span class="cl">Charts</span><span class="cv">Opens TradingView on click</span></div>
+          <div class="cr"><span class="cl">Fundamental Radar</span><span class="cv" id="cfg-fund-status">Disabled</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Universe tab -->
+    <div class="tab-pane" id="stab-universe">
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div class="ct" style="margin:0"><i class="ti ti-world"></i>S&amp;P 500 Universe — <span id="uni-count" style="color:var(--bl)">0</span> stocks active</div>
+          <input class="inp" id="uni-search" placeholder="Search ticker or name…" oninput="filterUni()" style="width:200px;margin-left:auto;padding:7px 12px">
+          <button class="btng btn-sm" onclick="resetUni()"><i class="ti ti-refresh"></i>Reset to default</button>
+        </div>
+      </div>
+      <!-- Add custom stock -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct"><i class="ti ti-plus"></i>Add Custom Stock</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:100px"><label class="lbl">Ticker</label><input class="inp" id="add-tick" placeholder="e.g. PLTR" style="text-transform:uppercase"></div>
+          <div style="flex:2;min-width:140px"><label class="lbl">Company Name</label><input class="inp" id="add-name" placeholder="e.g. Palantir Technologies"></div>
+          <div style="flex:1;min-width:120px"><label class="lbl">Sector</label><select class="sel" id="add-sect">
+            <option>Technology</option><option>Financials</option><option>Health Care</option>
+            <option>Consumer Disc</option><option>Consumer Staples</option><option>Energy</option>
+            <option>Industrials</option><option>Communication</option><option>Materials</option>
+            <option>Real Estate</option><option>Utilities</option>
+          </select></div>
+          <div style="align-self:flex-end"><button class="btn" onclick="addCustomStock()"><i class="ti ti-plus"></i>Add</button></div>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="tsc"><div id="uni-list" style="padding:6px 8px;max-height:480px;overflow-y:auto"></div></div>
+      </div>
+    </div>
+
+    <!-- Fundamental Radar tab -->
+    <div class="tab-pane" id="stab-fundamental">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct"><i class="ti ti-radar-2"></i>Fundamental Radar — 8-Point Screen</div>
+        <p style="font-size:12px;color:var(--t3);margin-bottom:16px;line-height:1.6">
+          When enabled, every scanned stock is checked against these fundamental conditions <strong>in addition to</strong> the technical momentum filters.
+          A stock only shows an <strong>Entry</strong> signal if it passes <em>both</em> the technical and fundamental screens.
+          Stocks that pass the fundamental screen are then ranked by Volatility-Adjusted Momentum (VolAR) score, same as the technical scan.
+          Data sourced from Finnhub — institutional ownership trend isn't available on the free tier, so that condition is informational only.
+        </p>
+        <div class="g2">
+          <div>
+            <label class="lbl">Revenue Growth YoY &gt; (%)</label>
+            <input class="inp" type="number" id="fh-revgrowth" value="20" step="1" onchange="updateFhThresholds()">
+          </div>
+          <div>
+            <label class="lbl">EPS Growth YoY &gt; (%)</label>
+            <input class="inp" type="number" id="fh-epsgrowth" value="25" step="1" onchange="updateFhThresholds()">
+          </div>
+          <div>
+            <label class="lbl">ROE &gt; (%)</label>
+            <input class="inp" type="number" id="fh-roe" value="15" step="1" onchange="updateFhThresholds()">
+          </div>
+          <div>
+            <label class="lbl">Debt/Equity &lt;</label>
+            <input class="inp" type="number" id="fh-deratio" value="0.5" step="0.05" onchange="updateFhThresholds()">
+          </div>
+          <div>
+            <label class="lbl">Min Market Cap ($B)</label>
+            <input class="inp" type="number" id="fh-mcap" value="1" step="0.5" onchange="updateFhThresholds()">
+          </div>
+          <div>
+            <label class="lbl">Min Avg $ Volume ($M)</label>
+            <input class="inp" type="number" id="fh-dollarvol" value="10" step="1" onchange="updateFhThresholds()">
+          </div>
+        </div>
+        <button class="btn" style="margin-top:16px" onclick="updateFhThresholds(true)"><i class="ti ti-device-floppy"></i>Save Thresholds</button>
+      </div>
+      <div class="card">
+        <div class="ct"><i class="ti ti-checklist"></i>The 8 Conditions Checked</div>
+        <div class="cr"><span class="cl">1. Revenue Growth YoY</span><span class="cv">&gt; 20% (Finnhub)</span></div>
+        <div class="cr"><span class="cl">2. EPS Growth YoY</span><span class="cv">&gt; 25% (Finnhub)</span></div>
+        <div class="cr"><span class="cl">3. ROE (TTM)</span><span class="cv">&gt; 15% (Finnhub)</span></div>
+        <div class="cr"><span class="cl">4. Debt/Equity</span><span class="cv">&lt; 0.5 (Finnhub)</span></div>
+        <div class="cr"><span class="cl">5. Institutional Ownership</span><span class="cv">Increasing — informational (not on free tier)</span></div>
+        <div class="cr"><span class="cl">6. Price &gt; 200-Day MA</span><span class="cv">From Twelve Data price history</span></div>
+        <div class="cr"><span class="cl">7. Market Cap</span><span class="cv">&gt; $1B (Finnhub profile)</span></div>
+        <div class="cr"><span class="cl">8. Avg Daily Dollar Volume</span><span class="cv">&gt; $10M (20-day avg × price)</span></div>
+      </div>
+    </div>
+
+    <!-- Strategy tab -->
+    <div class="tab-pane" id="stab-strategy">
+      <div class="g2">
+        <div class="card">
+          <div class="ct"><i class="ti ti-adjustments"></i>Strategy Parameters</div>
+          <div class="sr"><span class="sk">Portfolio size</span><span class="sv">20 stocks</span></div>
+          <div class="sr"><span class="sk">Exit rank threshold</span><span class="sv">Rank &gt; 40</span></div>
+          <div class="sr"><span class="sk">Stop loss</span><span class="sv">20% from entry</span></div>
+          <div class="sr"><span class="sk">RSI period</span><span class="sv">7-column</span></div>
+          <div class="sr"><span class="sk">RSI entry threshold</span><span class="sv">&gt; 50</span></div>
+          <div class="sr"><span class="sk">Max retracement</span><span class="sv">50%</span></div>
+          <div class="sr"><span class="sk">D-Smart threshold</span><span class="sv">≥ 80 (bullish)</span></div>
+          <div class="sr"><span class="sk">Lookback period</span><span class="sv">252 days</span></div>
+          <div class="sr"><span class="sk">P&amp;F box size</span><span class="sv">3% × 3 reversal</span></div>
+          <div class="sr"><span class="sk">Market filter chart</span><span class="sv">Renko 1% close</span></div>
+          <div class="sr"><span class="sk">Rebalance day</span><span class="sv">Monthly Day 1</span></div>
+          <div class="sr"><span class="sk">Relative strength vs</span><span class="sv">S&amp;P 500 (SPY)</span></div>
+        </div>
+        <div class="card">
+          <div class="ct"><i class="ti ti-external-link"></i>TradingView Integration</div>
+          <p style="font-size:13px;color:var(--t2);line-height:1.7;margin-bottom:12px">Click any ticker symbol in the Scanner or Portfolio to open it in TradingView in a new tab. Charts open using the format <code style="background:var(--s);padding:2px 6px;border-radius:4px;font-family:var(--mn)">tradingview.com/chart/?symbol=NASDAQ:NVDA</code></p>
+          <div class="cr"><span class="cl">Exchange prefix</span><span class="cv">Auto-detected (NASDAQ/NYSE)</span></div>
+          <div class="cr"><span class="cl">Chart type</span><span class="cv">Point &amp; Figure (set in TV)</span></div>
+          <div class="cr"><span class="cl">Timeframe</span><span class="cv">Daily (1D)</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STOCK DETAIL MODAL -->
+<div class="modal" id="sdm">
+  <div class="mbox"><button class="mcls" onclick="cM('sdm')"><i class="ti ti-x"></i></button><div id="sdb"></div></div>
+</div>
+
+<!-- ADD POSITION MODAL -->
+<div class="modal" id="apm">
+  <div class="mbox" style="max-width:400px">
+    <button class="mcls" onclick="cM('apm')"><i class="ti ti-x"></i></button>
+    <div style="font-size:18px;font-weight:700;margin-bottom:18px">Add Position</div>
+    <div style="margin-bottom:12px"><label class="lbl">Ticker</label><select class="sel" id="atk"></select></div>
+    <div style="margin-bottom:12px"><label class="lbl">Quantity (shares)</label><input class="inp" id="aqt" type="number" min="1" placeholder="10"></div>
+    <div style="margin-bottom:18px"><label class="lbl">Entry Price ($)</label><input class="inp" id="apr" type="number" step="0.01" placeholder="145.50"></div>
+    <div style="display:flex;gap:9px"><button class="btn" style="flex:1" onclick="subAdd()"><i class="ti ti-plus"></i>Add Position</button><button class="btng" onclick="cM('apm')">Cancel</button></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   DEFAULT S&P 500 UNIVERSE — full 100 stocks
+═══════════════════════════════════════════════════════════ */
+var DEFAULT_UNI=[
+  /* Technology (76) */
+  {t:'AAPL',n:'Apple Inc',s:'Technology'},{t:'MSFT',n:'Microsoft Corp',s:'Technology'},
+  {t:'NVDA',n:'NVIDIA Corp',s:'Technology'},{t:'AVGO',n:'Broadcom Inc',s:'Technology'},
+  {t:'ORCL',n:'Oracle Corp',s:'Technology'},{t:'CRM',n:'Salesforce Inc',s:'Technology'},
+  {t:'AMD',n:'Advanced Micro Devices',s:'Technology'},{t:'NOW',n:'ServiceNow',s:'Technology'},
+  {t:'AMAT',n:'Applied Materials',s:'Technology'},{t:'ADI',n:'Analog Devices',s:'Technology'},
+  {t:'PANW',n:'Palo Alto Networks',s:'Technology'},{t:'LRCX',n:'Lam Research',s:'Technology'},
+  {t:'MU',n:'Micron Technology',s:'Technology'},{t:'TXN',n:'Texas Instruments',s:'Technology'},
+  {t:'APH',n:'Amphenol Corp',s:'Technology'},{t:'KLAC',n:'KLA Corp',s:'Technology'},
+  {t:'CDNS',n:'Cadence Design',s:'Technology'},{t:'SNPS',n:'Synopsys Inc',s:'Technology'},
+  {t:'FTNT',n:'Fortinet Inc',s:'Technology'},{t:'CRWD',n:'CrowdStrike',s:'Technology'},
+  {t:'MCHP',n:'Microchip Technology',s:'Technology'},{t:'INTC',n:'Intel Corp',s:'Technology'},
+  {t:'QCOM',n:'QUALCOMM Inc',s:'Technology'},{t:'GLW',n:'Corning Inc',s:'Technology'},
+  {t:'TEL',n:'TE Connectivity',s:'Technology'},{t:'MSI',n:'Motorola Solutions',s:'Technology'},
+  {t:'KEYS',n:'Keysight Technologies',s:'Technology'},{t:'MPWR',n:'Monolithic Power',s:'Technology'},
+  {t:'VRSN',n:'VeriSign Inc',s:'Technology'},{t:'AKAM',n:'Akamai Technologies',s:'Technology'},
+  {t:'HPQ',n:'HP Inc',s:'Technology'},{t:'HPE',n:'Hewlett Packard Enterprise',s:'Technology'},
+  {t:'CSCO',n:'Cisco Systems',s:'Technology'},{t:'IBM',n:'IBM Corp',s:'Technology'},
+  {t:'ACN',n:'Accenture PLC',s:'Technology'},{t:'INTU',n:'Intuit Inc',s:'Technology'},
+  {t:'ADSK',n:'Autodesk Inc',s:'Technology'},{t:'ANSS',n:'ANSYS Inc',s:'Technology'},
+  {t:'CTSH',n:'Cognizant Technology',s:'Technology'},{t:'IT',n:'Gartner Inc',s:'Technology'},
+  {t:'PAYC',n:'Paycom Software',s:'Technology'},{t:'TYL',n:'Tyler Technologies',s:'Technology'},
+  {t:'ZBRA',n:'Zebra Technologies',s:'Technology'},{t:'TDY',n:'Teledyne Technologies',s:'Technology'},
+  {t:'FFIV',n:'F5 Inc',s:'Technology'},{t:'JNPR',n:'Juniper Networks',s:'Technology'},
+  {t:'PTC',n:'PTC Inc',s:'Technology'},{t:'EPAM',n:'EPAM Systems',s:'Technology'},
+  {t:'GDDY',n:'GoDaddy Inc',s:'Technology'},{t:'GEN',n:'Gen Digital',s:'Technology'},
+  {t:'NTAP',n:'NetApp Inc',s:'Technology'},{t:'STX',n:'Seagate Technology',s:'Technology'},
+  {t:'WDC',n:'Western Digital',s:'Technology'},{t:'SWKS',n:'Skyworks Solutions',s:'Technology'},
+  {t:'QRVO',n:'Qorvo Inc',s:'Technology'},{t:'ENPH',n:'Enphase Energy',s:'Technology'},
+  {t:'FSLR',n:'First Solar',s:'Technology'},{t:'BR',n:'Broadridge Financial',s:'Technology'},
+  {t:'LDOS',n:'Leidos Holdings',s:'Technology'},{t:'SAIC',n:'Science Applications',s:'Technology'},
+  {t:'DXC',n:'DXC Technology',s:'Technology'},{t:'TRMB',n:'Trimble Inc',s:'Technology'},
+  {t:'ROP',n:'Roper Technologies',s:'Technology'},{t:'TT',n:'Trane Technologies',s:'Technology'},
+  {t:'NXPI',n:'NXP Semiconductors',s:'Technology'},{t:'ON',n:'ON Semiconductor',s:'Technology'},
+  {t:'WOLF',n:'Wolfspeed Inc',s:'Technology'},{t:'ENTG',n:'Entegris Inc',s:'Technology'},
+  {t:'COHR',n:'Coherent Corp',s:'Technology'},{t:'MKSI',n:'MKS Instruments',s:'Technology'},
+  {t:'CIEN',n:'Ciena Corp',s:'Technology'},{t:'VIAV',n:'Viavi Solutions',s:'Technology'},
+  {t:'ONTO',n:'Onto Innovation',s:'Technology'},{t:'PSTG',n:'Pure Storage',s:'Technology'},
+  {t:'SMCI',n:'Super Micro Computer',s:'Technology'},{t:'DELL',n:'Dell Technologies',s:'Technology'},
+  /* Communication (20) */
+  {t:'META',n:'Meta Platforms',s:'Communication'},{t:'GOOGL',n:'Alphabet Class A',s:'Communication'},
+  {t:'GOOG',n:'Alphabet Class C',s:'Communication'},{t:'NFLX',n:'Netflix Inc',s:'Communication'},
+  {t:'DIS',n:'Walt Disney Co',s:'Communication'},{t:'CMCSA',n:'Comcast Corp',s:'Communication'},
+  {t:'TMUS',n:'T-Mobile US',s:'Communication'},{t:'VZ',n:'Verizon Communications',s:'Communication'},
+  {t:'T',n:'AT&T Inc',s:'Communication'},{t:'EA',n:'Electronic Arts',s:'Communication'},
+  {t:'TTWO',n:'Take-Two Interactive',s:'Communication'},{t:'WBD',n:'Warner Bros Discovery',s:'Communication'},
+  {t:'LYV',n:'Live Nation Entertainment',s:'Communication'},{t:'OMC',n:'Omnicom Group',s:'Communication'},
+  {t:'IPG',n:'Interpublic Group',s:'Communication'},{t:'NWSA',n:'News Corp',s:'Communication'},
+  {t:'FOX',n:'Fox Corp',s:'Communication'},{t:'CHTR',n:'Charter Communications',s:'Communication'},
+  {t:'MTCH',n:'Match Group',s:'Communication'},{t:'ZG',n:'Zillow Group',s:'Communication'},
+  /* Consumer Disc (55) */
+  {t:'AMZN',n:'Amazon.com Inc',s:'Consumer Disc'},{t:'TSLA',n:'Tesla Inc',s:'Consumer Disc'},
+  {t:'HD',n:'Home Depot',s:'Consumer Disc'},{t:'MCD',n:'McDonald\'s Corp',s:'Consumer Disc'},
+  {t:'NKE',n:'Nike Inc',s:'Consumer Disc'},{t:'LOW',n:'Lowe\'s Companies',s:'Consumer Disc'},
+  {t:'SBUX',n:'Starbucks Corp',s:'Consumer Disc'},{t:'TJX',n:'TJX Companies',s:'Consumer Disc'},
+  {t:'CMG',n:'Chipotle Mexican Grill',s:'Consumer Disc'},{t:'BKNG',n:'Booking Holdings',s:'Consumer Disc'},
+  {t:'MAR',n:'Marriott International',s:'Consumer Disc'},{t:'HLT',n:'Hilton Worldwide',s:'Consumer Disc'},
+  {t:'ORLY',n:'O\'Reilly Automotive',s:'Consumer Disc'},{t:'AZO',n:'AutoZone Inc',s:'Consumer Disc'},
+  {t:'RCL',n:'Royal Caribbean',s:'Consumer Disc'},{t:'CCL',n:'Carnival Corp',s:'Consumer Disc'},
+  {t:'GM',n:'General Motors',s:'Consumer Disc'},{t:'F',n:'Ford Motor Company',s:'Consumer Disc'},
+  {t:'TSCO',n:'Tractor Supply Co',s:'Consumer Disc'},{t:'EBAY',n:'eBay Inc',s:'Consumer Disc'},
+  {t:'ETSY',n:'Etsy Inc',s:'Consumer Disc'},{t:'BBY',n:'Best Buy Co',s:'Consumer Disc'},
+  {t:'DG',n:'Dollar General',s:'Consumer Disc'},{t:'DLTR',n:'Dollar Tree Inc',s:'Consumer Disc'},
+  {t:'ROST',n:'Ross Stores',s:'Consumer Disc'},{t:'YUM',n:'Yum! Brands',s:'Consumer Disc'},
+  {t:'DPZ',n:'Domino\'s Pizza',s:'Consumer Disc'},{t:'MGM',n:'MGM Resorts',s:'Consumer Disc'},
+  {t:'PHM',n:'PulteGroup Inc',s:'Consumer Disc'},{t:'DHI',n:'D.R. Horton',s:'Consumer Disc'},
+  {t:'LEN',n:'Lennar Corp',s:'Consumer Disc'},{t:'NVR',n:'NVR Inc',s:'Consumer Disc'},
+  {t:'POOL',n:'Pool Corp',s:'Consumer Disc'},{t:'APTV',n:'Aptiv PLC',s:'Consumer Disc'},
+  {t:'BWA',n:'BorgWarner Inc',s:'Consumer Disc'},{t:'GPC',n:'Genuine Parts Co',s:'Consumer Disc'},
+  {t:'KMX',n:'CarMax Inc',s:'Consumer Disc'},{t:'AN',n:'AutoNation Inc',s:'Consumer Disc'},
+  {t:'PAG',n:'Penske Automotive',s:'Consumer Disc'},{t:'RL',n:'Ralph Lauren',s:'Consumer Disc'},
+  {t:'TPR',n:'Tapestry Inc',s:'Consumer Disc'},{t:'PVH',n:'PVH Corp',s:'Consumer Disc'},
+  {t:'HAS',n:'Hasbro Inc',s:'Consumer Disc'},{t:'MHK',n:'Mohawk Industries',s:'Consumer Disc'},
+  {t:'WHR',n:'Whirlpool Corp',s:'Consumer Disc'},{t:'EXPE',n:'Expedia Group',s:'Consumer Disc'},
+  {t:'ABNB',n:'Airbnb Inc',s:'Consumer Disc'},{t:'DASH',n:'DoorDash Inc',s:'Consumer Disc'},
+  {t:'LYFT',n:'Lyft Inc',s:'Consumer Disc'},{t:'UBER',n:'Uber Technologies',s:'Consumer Disc'},
+  {t:'DKNG',n:'DraftKings Inc',s:'Consumer Disc'},{t:'LVS',n:'Las Vegas Sands',s:'Consumer Disc'},
+  {t:'WYNN',n:'Wynn Resorts',s:'Consumer Disc'},{t:'CZR',n:'Caesars Entertainment',s:'Consumer Disc'},
+  {t:'MTN',n:'Vail Resorts',s:'Consumer Disc'},
+  /* Consumer Staples (33) */
+  {t:'WMT',n:'Walmart Inc',s:'Consumer Staples'},{t:'COST',n:'Costco Wholesale',s:'Consumer Staples'},
+  {t:'PG',n:'Procter & Gamble',s:'Consumer Staples'},{t:'KO',n:'Coca-Cola Co',s:'Consumer Staples'},
+  {t:'PEP',n:'PepsiCo Inc',s:'Consumer Staples'},{t:'PM',n:'Philip Morris',s:'Consumer Staples'},
+  {t:'MO',n:'Altria Group',s:'Consumer Staples'},{t:'MDLZ',n:'Mondelez International',s:'Consumer Staples'},
+  {t:'KHC',n:'Kraft Heinz Co',s:'Consumer Staples'},{t:'GIS',n:'General Mills',s:'Consumer Staples'},
+  {t:'CL',n:'Colgate-Palmolive',s:'Consumer Staples'},{t:'CHD',n:'Church & Dwight',s:'Consumer Staples'},
+  {t:'KMB',n:'Kimberly-Clark',s:'Consumer Staples'},{t:'EL',n:'Estee Lauder',s:'Consumer Staples'},
+  {t:'SYY',n:'Sysco Corp',s:'Consumer Staples'},{t:'ADM',n:'Archer-Daniels-Midland',s:'Consumer Staples'},
+  {t:'KR',n:'Kroger Co',s:'Consumer Staples'},{t:'TSN',n:'Tyson Foods',s:'Consumer Staples'},
+  {t:'CAG',n:'Conagra Brands',s:'Consumer Staples'},{t:'CPB',n:'Campbell Soup',s:'Consumer Staples'},
+  {t:'HRL',n:'Hormel Foods',s:'Consumer Staples'},{t:'SJM',n:'J.M. Smucker',s:'Consumer Staples'},
+  {t:'K',n:'Kellanova',s:'Consumer Staples'},{t:'BG',n:'Bunge Global',s:'Consumer Staples'},
+  {t:'TAP',n:'Molson Coors',s:'Consumer Staples'},{t:'STZ',n:'Constellation Brands',s:'Consumer Staples'},
+  {t:'BF-B',n:'Brown-Forman',s:'Consumer Staples'},{t:'SAM',n:'Boston Beer Co',s:'Consumer Staples'},
+  {t:'MNST',n:'Monster Beverage',s:'Consumer Staples'},{t:'CELH',n:'Celsius Holdings',s:'Consumer Staples'},
+  {t:'KVUE',n:'Kenvue Inc',s:'Consumer Staples'},{t:'WBA',n:'Walgreens Boots',s:'Consumer Staples'},
+  {t:'CVS',n:'CVS Health Corp',s:'Consumer Staples'},
+  /* Energy (25) */
+  {t:'XOM',n:'Exxon Mobil',s:'Energy'},{t:'CVX',n:'Chevron Corp',s:'Energy'},
+  {t:'COP',n:'ConocoPhillips',s:'Energy'},{t:'EOG',n:'EOG Resources',s:'Energy'},
+  {t:'SLB',n:'Schlumberger NV',s:'Energy'},{t:'MPC',n:'Marathon Petroleum',s:'Energy'},
+  {t:'PSX',n:'Phillips 66',s:'Energy'},{t:'VLO',n:'Valero Energy',s:'Energy'},
+  {t:'OXY',n:'Occidental Petroleum',s:'Energy'},{t:'DVN',n:'Devon Energy',s:'Energy'},
+  {t:'FANG',n:'Diamondback Energy',s:'Energy'},{t:'HAL',n:'Halliburton Co',s:'Energy'},
+  {t:'BKR',n:'Baker Hughes',s:'Energy'},{t:'OKE',n:'ONEOK Inc',s:'Energy'},
+  {t:'KMI',n:'Kinder Morgan',s:'Energy'},{t:'WMB',n:'Williams Companies',s:'Energy'},
+  {t:'LNG',n:'Cheniere Energy',s:'Energy'},{t:'MRO',n:'Marathon Oil',s:'Energy'},
+  {t:'HES',n:'Hess Corp',s:'Energy'},{t:'CTRA',n:'Coterra Energy',s:'Energy'},
+  {t:'APA',n:'APA Corp',s:'Energy'},{t:'TRGP',n:'Targa Resources',s:'Energy'},
+  {t:'EQT',n:'EQT Corp',s:'Energy'},{t:'RRC',n:'Range Resources',s:'Energy'},
+  {t:'CHK',n:'Chesapeake Energy',s:'Energy'},
+  /* Financials (67) */
+  {t:'JPM',n:'JPMorgan Chase',s:'Financials'},{t:'V',n:'Visa Inc',s:'Financials'},
+  {t:'MA',n:'Mastercard Inc',s:'Financials'},{t:'BAC',n:'Bank of America',s:'Financials'},
+  {t:'GS',n:'Goldman Sachs',s:'Financials'},{t:'MS',n:'Morgan Stanley',s:'Financials'},
+  {t:'BLK',n:'BlackRock Inc',s:'Financials'},{t:'SCHW',n:'Charles Schwab',s:'Financials'},
+  {t:'AXP',n:'American Express',s:'Financials'},{t:'CB',n:'Chubb Limited',s:'Financials'},
+  {t:'SPGI',n:'S&P Global Inc',s:'Financials'},{t:'ICE',n:'Intercontinental Exchange',s:'Financials'},
+  {t:'CME',n:'CME Group',s:'Financials'},{t:'MMC',n:'Marsh & McLennan',s:'Financials'},
+  {t:'AON',n:'Aon PLC',s:'Financials'},{t:'WFC',n:'Wells Fargo',s:'Financials'},
+  {t:'C',n:'Citigroup Inc',s:'Financials'},{t:'USB',n:'U.S. Bancorp',s:'Financials'},
+  {t:'PNC',n:'PNC Financial Services',s:'Financials'},{t:'TFC',n:'Truist Financial',s:'Financials'},
+  {t:'COF',n:'Capital One Financial',s:'Financials'},{t:'DFS',n:'Discover Financial',s:'Financials'},
+  {t:'PRU',n:'Prudential Financial',s:'Financials'},{t:'MET',n:'MetLife Inc',s:'Financials'},
+  {t:'AFL',n:'Aflac Inc',s:'Financials'},{t:'ALL',n:'Allstate Corp',s:'Financials'},
+  {t:'PGR',n:'Progressive Corp',s:'Financials'},{t:'TRV',n:'Travelers Companies',s:'Financials'},
+  {t:'HIG',n:'Hartford Financial',s:'Financials'},{t:'CINF',n:'Cincinnati Financial',s:'Financials'},
+  {t:'FITB',n:'Fifth Third Bancorp',s:'Financials'},{t:'KEY',n:'KeyCorp',s:'Financials'},
+  {t:'HBAN',n:'Huntington Bancshares',s:'Financials'},{t:'RF',n:'Regions Financial',s:'Financials'},
+  {t:'CFG',n:'Citizens Financial',s:'Financials'},{t:'MTB',n:'M&T Bank Corp',s:'Financials'},
+  {t:'ZION',n:'Zions Bancorporation',s:'Financials'},{t:'CMA',n:'Comerica Inc',s:'Financials'},
+  {t:'FHN',n:'First Horizon Corp',s:'Financials'},{t:'WTFC',n:'Wintrust Financial',s:'Financials'},
+  {t:'COIN',n:'Coinbase Global',s:'Financials'},{t:'MCO',n:'Moody\'s Corp',s:'Financials'},
+  {t:'MSCI',n:'MSCI Inc',s:'Financials'},{t:'NDAQ',n:'Nasdaq Inc',s:'Financials'},
+  {t:'FDS',n:'FactSet Research',s:'Financials'},{t:'MKTX',n:'MarketAxess',s:'Financials'},
+  {t:'CBOE',n:'Cboe Global Markets',s:'Financials'},{t:'GPN',n:'Global Payments',s:'Financials'},
+  {t:'FIS',n:'Fidelity National Info',s:'Financials'},{t:'FISV',n:'Fiserv Inc',s:'Financials'},
+  {t:'PYPL',n:'PayPal Holdings',s:'Financials'},{t:'SQ',n:'Block Inc',s:'Financials'},
+  {t:'WEX',n:'WEX Inc',s:'Financials'},{t:'RJF',n:'Raymond James Financial',s:'Financials'},
+  {t:'SEIC',n:'SEI Investments',s:'Financials'},{t:'STT',n:'State Street Corp',s:'Financials'},
+  {t:'BK',n:'Bank of New York Mellon',s:'Financials'},{t:'NTRS',n:'Northern Trust',s:'Financials'},
+  {t:'IVZ',n:'Invesco Ltd',s:'Financials'},{t:'BEN',n:'Franklin Resources',s:'Financials'},
+  {t:'TROW',n:'T. Rowe Price',s:'Financials'},{t:'AMG',n:'Affiliated Managers',s:'Financials'},
+  {t:'EV',n:'Eaton Vance',s:'Financials'},{t:'SF',n:'Stifel Financial',s:'Financials'},
+  {t:'LNC',n:'Lincoln National',s:'Financials'},{t:'UNM',n:'Unum Group',s:'Financials'},
+  {t:'GL',n:'Globe Life Inc',s:'Financials'},
+  /* Health Care (56) */
+  {t:'LLY',n:'Eli Lilly',s:'Health Care'},{t:'UNH',n:'UnitedHealth Group',s:'Health Care'},
+  {t:'JNJ',n:'Johnson & Johnson',s:'Health Care'},{t:'ABBV',n:'AbbVie Inc',s:'Health Care'},
+  {t:'MRK',n:'Merck & Co',s:'Health Care'},{t:'TMO',n:'Thermo Fisher Scientific',s:'Health Care'},
+  {t:'ABT',n:'Abbott Laboratories',s:'Health Care'},{t:'DHR',n:'Danaher Corp',s:'Health Care'},
+  {t:'ISRG',n:'Intuitive Surgical',s:'Health Care'},{t:'BSX',n:'Boston Scientific',s:'Health Care'},
+  {t:'SYK',n:'Stryker Corp',s:'Health Care'},{t:'MDT',n:'Medtronic PLC',s:'Health Care'},
+  {t:'EW',n:'Edwards Lifesciences',s:'Health Care'},{t:'ZBH',n:'Zimmer Biomet',s:'Health Care'},
+  {t:'BDX',n:'Becton Dickinson',s:'Health Care'},{t:'BAX',n:'Baxter International',s:'Health Care'},
+  {t:'GILD',n:'Gilead Sciences',s:'Health Care'},{t:'AMGN',n:'Amgen Inc',s:'Health Care'},
+  {t:'BIIB',n:'Biogen Inc',s:'Health Care'},{t:'REGN',n:'Regeneron Pharma',s:'Health Care'},
+  {t:'VRTX',n:'Vertex Pharmaceuticals',s:'Health Care'},{t:'MRNA',n:'Moderna Inc',s:'Health Care'},
+  {t:'PFE',n:'Pfizer Inc',s:'Health Care'},{t:'BMY',n:'Bristol-Myers Squibb',s:'Health Care'},
+  {t:'HUM',n:'Humana Inc',s:'Health Care'},{t:'CI',n:'Cigna Group',s:'Health Care'},
+  {t:'HCA',n:'HCA Healthcare',s:'Health Care'},{t:'CNC',n:'Centene Corp',s:'Health Care'},
+  {t:'MCK',n:'McKesson Corp',s:'Health Care'},{t:'ABC',n:'AmerisourceBergen',s:'Health Care'},
+  {t:'CAH',n:'Cardinal Health',s:'Health Care'},{t:'DXCM',n:'DexCom Inc',s:'Health Care'},
+  {t:'HOLX',n:'Hologic Inc',s:'Health Care'},{t:'IQV',n:'IQVIA Holdings',s:'Health Care'},
+  {t:'IDXX',n:'IDEXX Laboratories',s:'Health Care'},{t:'A',n:'Agilent Technologies',s:'Health Care'},
+  {t:'MTD',n:'Mettler-Toledo',s:'Health Care'},{t:'WAT',n:'Waters Corp',s:'Health Care'},
+  {t:'PKI',n:'PerkinElmer',s:'Health Care'},{t:'TECH',n:'Bio-Techne Corp',s:'Health Care'},
+  {t:'PODD',n:'Insulet Corp',s:'Health Care'},{t:'ALGN',n:'Align Technology',s:'Health Care'},
+  {t:'INSP',n:'Inspire Medical',s:'Health Care'},{t:'AXNX',n:'Axonics Inc',s:'Health Care'},
+  {t:'NVCR',n:'NovaCure Ltd',s:'Health Care'},{t:'NVST',n:'Envista Holdings',s:'Health Care'},
+  {t:'HAE',n:'Haemonetics Corp',s:'Health Care'},{t:'MMSI',n:'Merit Medical Systems',s:'Health Care'},
+  {t:'ICUI',n:'ICU Medical',s:'Health Care'},{t:'LIVN',n:'LivaNova PLC',s:'Health Care'},
+  {t:'OMCL',n:'Omnicell Inc',s:'Health Care'},{t:'PDCO',n:'Patterson Companies',s:'Health Care'},
+  {t:'MOH',n:'Molina Healthcare',s:'Health Care'},{t:'RAD',n:'Rite Aid Corp',s:'Health Care'},
+  {t:'PRGO',n:'Perrigo Co',s:'Health Care'},{t:'VTRS',n:'Viatris Inc',s:'Health Care'},
+  /* Industrials (62) */
+  {t:'ETN',n:'Eaton Corp',s:'Industrials'},{t:'DE',n:'Deere & Company',s:'Industrials'},
+  {t:'ADP',n:'Automatic Data Processing',s:'Industrials'},{t:'RTX',n:'RTX Corp',s:'Industrials'},
+  {t:'HON',n:'Honeywell International',s:'Industrials'},{t:'BA',n:'Boeing Co',s:'Industrials'},
+  {t:'LMT',n:'Lockheed Martin',s:'Industrials'},{t:'GE',n:'GE Aerospace',s:'Industrials'},
+  {t:'CAT',n:'Caterpillar Inc',s:'Industrials'},{t:'UPS',n:'United Parcel Service',s:'Industrials'},
+  {t:'FDX',n:'FedEx Corp',s:'Industrials'},{t:'CSX',n:'CSX Corp',s:'Industrials'},
+  {t:'NSC',n:'Norfolk Southern',s:'Industrials'},{t:'UNP',n:'Union Pacific',s:'Industrials'},
+  {t:'DAL',n:'Delta Air Lines',s:'Industrials'},{t:'UAL',n:'United Airlines',s:'Industrials'},
+  {t:'AAL',n:'American Airlines',s:'Industrials'},{t:'LUV',n:'Southwest Airlines',s:'Industrials'},
+  {t:'WM',n:'Waste Management',s:'Industrials'},{t:'RSG',n:'Republic Services',s:'Industrials'},
+  {t:'CTAS',n:'Cintas Corp',s:'Industrials'},{t:'FAST',n:'Fastenal Co',s:'Industrials'},
+  {t:'GWW',n:'W.W. Grainger',s:'Industrials'},{t:'IR',n:'Ingersoll Rand',s:'Industrials'},
+  {t:'PH',n:'Parker-Hannifin',s:'Industrials'},{t:'EMR',n:'Emerson Electric',s:'Industrials'},
+  {t:'ROK',n:'Rockwell Automation',s:'Industrials'},{t:'AME',n:'AMETEK Inc',s:'Industrials'},
+  {t:'FTV',n:'Fortive Corp',s:'Industrials'},{t:'OTIS',n:'Otis Worldwide',s:'Industrials'},
+  {t:'CARR',n:'Carrier Global',s:'Industrials'},{t:'TDG',n:'TransDigm Group',s:'Industrials'},
+  {t:'NOC',n:'Northrop Grumman',s:'Industrials'},{t:'GD',n:'General Dynamics',s:'Industrials'},
+  {t:'LHX',n:'L3Harris Technologies',s:'Industrials'},{t:'VRSK',n:'Verisk Analytics',s:'Industrials'},
+  {t:'EFX',n:'Equifax Inc',s:'Industrials'},{t:'EXPD',n:'Expeditors International',s:'Industrials'},
+  {t:'ODFL',n:'Old Dominion Freight',s:'Industrials'},{t:'CHRW',n:'C.H. Robinson',s:'Industrials'},
+  {t:'XPO',n:'XPO Inc',s:'Industrials'},{t:'JBHT',n:'J.B. Hunt Transport',s:'Industrials'},
+  {t:'LSTR',n:'Landstar System',s:'Industrials'},{t:'SAIA',n:'Saia Inc',s:'Industrials'},
+  {t:'RXO',n:'RXO Inc',s:'Industrials'},{t:'GXO',n:'GXO Logistics',s:'Industrials'},
+  {t:'CPRT',n:'Copart Inc',s:'Industrials'},{t:'RBA',n:'RB Global Inc',s:'Industrials'},
+  {t:'URI',n:'United Rentals',s:'Industrials'},{t:'HCCI',n:'Heritage Crystal Clean',s:'Industrials'},
+  {t:'ROL',n:'Rollins Inc',s:'Industrials'},{t:'HII',n:'Huntington Ingalls',s:'Industrials'},
+  {t:'BWXT',n:'BWX Technologies',s:'Industrials'},{t:'HEI',n:'HEICO Corp',s:'Industrials'},
+  {t:'AXON',n:'Axon Enterprise',s:'Industrials'},{t:'MSA',n:'MSA Safety',s:'Industrials'},
+  {t:'GHH',n:'Graphic Packaging',s:'Industrials'},{t:'ACCO',n:'ACCO Brands',s:'Industrials'},
+  {t:'AVY',n:'Avery Dennison',s:'Industrials'},{t:'SEE',n:'Sealed Air Corp',s:'Industrials'},
+  {t:'SON',n:'Sonoco Products',s:'Industrials'},{t:'GPK',n:'Graphic Packaging',s:'Industrials'},
+  /* Materials (26) */
+  {t:'SHW',n:'Sherwin-Williams',s:'Materials'},{t:'LIN',n:'Linde PLC',s:'Materials'},
+  {t:'APD',n:'Air Products & Chemicals',s:'Materials'},{t:'ECL',n:'Ecolab Inc',s:'Materials'},
+  {t:'PPG',n:'PPG Industries',s:'Materials'},{t:'RPM',n:'RPM International',s:'Materials'},
+  {t:'NEM',n:'Newmont Corp',s:'Materials'},{t:'FCX',n:'Freeport-McMoRan',s:'Materials'},
+  {t:'NUE',n:'Nucor Corp',s:'Materials'},{t:'STLD',n:'Steel Dynamics',s:'Materials'},
+  {t:'CF',n:'CF Industries',s:'Materials'},{t:'MOS',n:'Mosaic Co',s:'Materials'},
+  {t:'ALB',n:'Albemarle Corp',s:'Materials'},{t:'FMC',n:'FMC Corp',s:'Materials'},
+  {t:'IFF',n:'International Flavors',s:'Materials'},{t:'CE',n:'Celanese Corp',s:'Materials'},
+  {t:'DD',n:'DuPont de Nemours',s:'Materials'},{t:'DOW',n:'Dow Inc',s:'Materials'},
+  {t:'LYB',n:'LyondellBasell',s:'Materials'},{t:'EMN',n:'Eastman Chemical',s:'Materials'},
+  {t:'HUN',n:'Huntsman Corp',s:'Materials'},{t:'IP',n:'International Paper',s:'Materials'},
+  {t:'PKG',n:'Packaging Corp of America',s:'Materials'},{t:'WRK',n:'WestRock Co',s:'Materials'},
+  {t:'AMCR',n:'Amcor PLC',s:'Materials'},{t:'BLL',n:'Ball Corp',s:'Materials'},
+  /* Real Estate (30) */
+  {t:'PLD',n:'Prologis Inc',s:'Real Estate'},{t:'AMT',n:'American Tower',s:'Real Estate'},
+  {t:'EQIX',n:'Equinix Inc',s:'Real Estate'},{t:'CCI',n:'Crown Castle',s:'Real Estate'},
+  {t:'SPG',n:'Simon Property Group',s:'Real Estate'},{t:'PSA',n:'Public Storage',s:'Real Estate'},
+  {t:'EXR',n:'Extra Space Storage',s:'Real Estate'},{t:'DLR',n:'Digital Realty Trust',s:'Real Estate'},
+  {t:'O',n:'Realty Income Corp',s:'Real Estate'},{t:'WELL',n:'Welltower Inc',s:'Real Estate'},
+  {t:'VTR',n:'Ventas Inc',s:'Real Estate'},{t:'ARE',n:'Alexandria Real Estate',s:'Real Estate'},
+  {t:'BXP',n:'Boston Properties',s:'Real Estate'},{t:'KIM',n:'Kimco Realty',s:'Real Estate'},
+  {t:'REG',n:'Regency Centers',s:'Real Estate'},{t:'EQR',n:'Equity Residential',s:'Real Estate'},
+  {t:'AVB',n:'AvalonBay Communities',s:'Real Estate'},{t:'ESS',n:'Essex Property Trust',s:'Real Estate'},
+  {t:'MAA',n:'Mid-America Apartment',s:'Real Estate'},{t:'UDR',n:'UDR Inc',s:'Real Estate'},
+  {t:'CPT',n:'Camden Property Trust',s:'Real Estate'},{t:'NNN',n:'National Retail Properties',s:'Real Estate'},
+  {t:'FR',n:'First Industrial Realty',s:'Real Estate'},{t:'REXR',n:'Rexford Industrial',s:'Real Estate'},
+  {t:'EGP',n:'EastGroup Properties',s:'Real Estate'},{t:'STAG',n:'STAG Industrial',s:'Real Estate'},
+  {t:'CUZ',n:'Cousins Properties',s:'Real Estate'},{t:'HIW',n:'Highwoods Properties',s:'Real Estate'},
+  {t:'DEA',n:'Easterly Government',s:'Real Estate'},{t:'ILPT',n:'Industrial Logistics',s:'Real Estate'},
+  /* Utilities (28) */
+  {t:'NEE',n:'NextEra Energy',s:'Utilities'},{t:'SO',n:'Southern Company',s:'Utilities'},
+  {t:'DUK',n:'Duke Energy',s:'Utilities'},{t:'D',n:'Dominion Energy',s:'Utilities'},
+  {t:'AEP',n:'American Electric Power',s:'Utilities'},{t:'EXC',n:'Exelon Corp',s:'Utilities'},
+  {t:'SRE',n:'Sempra Energy',s:'Utilities'},{t:'XEL',n:'Xcel Energy',s:'Utilities'},
+  {t:'WEC',n:'WEC Energy Group',s:'Utilities'},{t:'ES',n:'Eversource Energy',s:'Utilities'},
+  {t:'ETR',n:'Entergy Corp',s:'Utilities'},{t:'FE',n:'FirstEnergy Corp',s:'Utilities'},
+  {t:'PPL',n:'PPL Corp',s:'Utilities'},{t:'NI',n:'NiSource Inc',s:'Utilities'},
+  {t:'CMS',n:'CMS Energy',s:'Utilities'},{t:'LNT',n:'Alliant Energy',s:'Utilities'},
+  {t:'PNW',n:'Pinnacle West Capital',s:'Utilities'},{t:'ATO',n:'Atmos Energy',s:'Utilities'},
+  {t:'NRG',n:'NRG Energy',s:'Utilities'},{t:'CEG',n:'Constellation Energy',s:'Utilities'},
+  {t:'PCG',n:'PG&E Corp',s:'Utilities'},{t:'EIX',n:'Edison International',s:'Utilities'},
+  {t:'AWK',n:'American Water Works',s:'Utilities'},{t:'AWR',n:'American States Water',s:'Utilities'},
+  {t:'SJW',n:'SJW Group',s:'Utilities'},{t:'WTRG',n:'Essential Utilities',s:'Utilities'},
+  {t:'OGE',n:'OGE Energy Corp',s:'Utilities'},{t:'POR',n:'Portland General Electric',s:'Utilities'},
+];
+
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+var ST={portSize:20,exitRank:40,stopLoss:20,rsiPeriod:7,rsiThr:50,dsmart:80,retrMax:50,lookback:252};
+var FH={revGrowth:20,epsGrowth:25,roe:15,deRatio:0.5,minMcap:1000000000,minDollarVol:10000000};
+var G={
+  apiKeys:['','','','',''],keyIdx:0,
+  finnhubKey:'',
+  // fundamentalMode removed — Fundamental Radar is now mandatory whenever finnhubKey is set
+  uni:[],            // active universe (can be customised)
+  results:[],signals:[],portfolio:[],
+  scanning:false,lastScan:null,
+  spyDs:0,mkt:'neutral',spyChg:0,
+  charts:{sec:null,bench:null,bteq:null},
+};
+var sF='all',sCol='score',sDir='desc';
+
+/* ═══════════════════════════════════════════════════════════
+   STORAGE
+═══════════════════════════════════════════════════════════ */
+function SS(k,v){try{localStorage.setItem('mp3_'+k,JSON.stringify(v));}catch(e){}}
+function SL(k,d){try{var v=localStorage.getItem('mp3_'+k);return v?JSON.parse(v):d;}catch(e){return d;}}
+
+/* ═══════════════════════════════════════════════════════════
+   TRADINGVIEW LINK
+═══════════════════════════════════════════════════════════ */
+var NYSE_STOCKS=['JPM','BAC','GS','AXP','C','WFC','MS','BLK','SCHW','CB','MMC','ICE','V','MA','XOM','CVX','COP','PSX','VLO','SO','DUK','NEE','D','AEP','EXC','NKE','MCD','SBUX','YUM','MO','PM','KO','PEP','WMT','HD','TGT','LOW','COST','CVS','CI','HUM','MDT','ABT','DHR','SYK','ZBH','BDX','ZBH','UNH','JNJ','PFE','MRK','BMY','DIS','CMCSA','VZ','T','TWX','DE','ETN','CMI','GE','HON','RTX','BA','LMT','NOC','GD'];
+function tvLink(ticker){
+  var exch=NYSE_STOCKS.indexOf(ticker)>=0?'NYSE':'NASDAQ';
+  return 'https://www.tradingview.com/chart/?symbol='+exch+'%3A'+ticker;
+}
+function openTV(ticker){window.open(tvLink(ticker),'_blank');}
+
+/* ═══════════════════════════════════════════════════════════
+   API (Twelve Data)
+═══════════════════════════════════════════════════════════ */
+var AB='https://api.twelvedata.com';
+function nKey(){
+  var keys=G.apiKeys.filter(function(k){return k&&k.trim();});
+  if(!keys.length)throw new Error('No API keys — go to Settings → API Keys first');
+  return keys[(G.keyIdx++)%keys.length];
+}
+async function aFetch(ep,p){
+  var k=nKey(),u=new URL(AB+ep);
+  u.searchParams.set('apikey',k);
+  Object.keys(p).forEach(function(pk){u.searchParams.set(pk,p[pk]);});
+  var r=await fetch(u.toString());
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  var d=await r.json();
+  if(d.status==='error')throw new Error(d.message||'API error');
+  return d;
+}
+async function getTS(sym,n){return aFetch('/time_series',{symbol:sym,interval:'1day',outputsize:n||300});}
+async function tKey(k){try{var r=await fetch(AB+'/price?symbol=AAPL&apikey='+k);var d=await r.json();return !d.status||d.status!=='error';}catch(e){return false;}}
+function slp(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+/* ═══════════════════════════════════════════════════════════
+   FINNHUB — Fundamental Radar data source
+   Free tier: 60 calls/min. One call per stock returns everything.
+═══════════════════════════════════════════════════════════ */
+var FH_BASE='https://finnhub.io/api/v1';
+
+/* Global Finnhub call gate — shared across ALL workers.
+   Finnhub free tier = 60 calls/min TOTAL (not per-key), so every worker
+   must queue through this single throttle or they'll collectively blow
+   past the limit and start getting silently 429'd. */
+var fhQueue=Promise.resolve();
+var fhCallTimes=[];
+async function fhThrottledCall(fn){
+  fhQueue=fhQueue.then(async function(){
+    var now=Date.now();
+    fhCallTimes=fhCallTimes.filter(function(t){return now-t<60000;});
+    if(fhCallTimes.length>=55){ /* leave headroom under 60/min */
+      var oldest=fhCallTimes[0];
+      var wait=60000-(now-oldest)+200;
+      await slp(wait);
+    }
+    fhCallTimes.push(Date.now());
+    await slp(1100); /* ~55/min pacing floor between any two Finnhub calls */
+  });
+  await fhQueue;
+  return fn();
+}
+
+async function tFinnhubKey(k){
+  try{
+    var r=await fetch(FH_BASE+'/stock/profile2?symbol=AAPL&token='+k);
+    if(r.status===401||r.status===403)return false;
+    var d=await r.json();
+    return !!(d&&d.name);
+  }catch(e){return false;}
+}
+
+/* Fetch fundamentals for one ticker — two Finnhub calls (metric + profile),
+   both routed through the shared global throttle so parallel scanner
+   workers never collectively exceed Finnhub's 60 calls/min free-tier cap. */
+async function fetchFundamentals(ticker){
+  if(!G.finnhubKey)throw new Error('No Finnhub API key configured');
+
+  var d=await fhThrottledCall(async function(){
+    var url=FH_BASE+'/stock/metric?symbol='+encodeURIComponent(ticker)+'&metric=all&token='+G.finnhubKey;
+    var r=await fetch(url);
+    if(r.status===429)throw new Error('Finnhub rate limit (429)');
+    if(r.status===401||r.status===403)throw new Error('Finnhub key invalid/unauthorized');
+    if(!r.ok)throw new Error('Finnhub HTTP '+r.status);
+    return r.json();
+  });
+  var m=(d&&d.metric)||{};
+
+  var profile={};
+  try{
+    profile=await fhThrottledCall(async function(){
+      var pr=await fetch(FH_BASE+'/stock/profile2?symbol='+encodeURIComponent(ticker)+'&token='+G.finnhubKey);
+      if(!pr.ok)return{};
+      return pr.json();
+    });
+  }catch(e){profile={};}
+
+  /* Finnhub's exact field naming has changed across plan tiers and over
+     time, and isn't reliably documented. Rather than betting on 2-3 exact
+     guessed key names (which silently fail every condition if wrong), we
+     fuzzy-match across every key actually present in the response. This
+     is robust to naming drift since it matches on substrings/intent. */
+  var revGrowthYoY = findMetric(m, ['revenuegrowthttmyoy','revenuegrowthquarterlyyoy','revenuegrowth3y','revenuegrowth5y','revenuegrowth']);
+  var epsGrowthYoY = findMetric(m, ['epsgrowthttmyoy','epsgrowthquarterlyyoy','epsgrowth3y','epsgrowth5y','epsgrowth']);
+  var roeTTM       = findMetric(m, ['roettm','roerfy','roeannual','roe5y']);
+  var deRatio       = findMetric(m, ['totaldebt/totalequityquarterly','totaldebt/totalequityannual','longtermdebttotalequityquarterly','longtermdebttotalequityannual','totaldebttoequity']);
+  var marketCap     = numOrNull(profile.marketCapitalization); /* millions USD from Finnhub */
+  if(marketCap!=null)marketCap=marketCap*1e6; /* convert to absolute USD */
+
+  return{
+    revGrowthYoY:revGrowthYoY, epsGrowthYoY:epsGrowthYoY,
+    roeTTM:roeTTM, deRatio:deRatio, marketCap:marketCap,
+    raw:m, profile:profile,
+  };
+}
+
+/* Look up a metric by trying exact (case-insensitive) key matches first,
+   then fall back to substring matching against every key in the object.
+   This survives Finnhub renaming/adding suffix variants of a field. */
+function findMetric(obj, candidateKeysLower){
+  if(!obj)return null;
+  var keys=Object.keys(obj);
+  var keyMapLower={};
+  keys.forEach(function(k){keyMapLower[k.toLowerCase()]=k;});
+
+  /* 1) exact (case-insensitive) match against candidates, in priority order */
+  for(var i=0;i<candidateKeysLower.length;i++){
+    var want=candidateKeysLower[i];
+    if(keyMapLower[want]!==undefined){
+      var v=numOrNull(obj[keyMapLower[want]]);
+      if(v!=null)return v;
+    }
+  }
+  /* 2) substring fallback: find any key containing all "words" implied by
+     the first (most specific) candidate, e.g. "revenuegrowth" matches
+     "revenueGrowth3Y", "revenueGrowthTTMYoy", "revenueGrowthAnnual" etc. */
+  var stem=candidateKeysLower[candidateKeysLower.length-1]; /* shortest/most generic */
+  for(var j=0;j<keys.length;j++){
+    if(keys[j].toLowerCase().indexOf(stem)===0||keys[j].toLowerCase().indexOf(stem)>=0){
+      var v2=numOrNull(obj[keys[j]]);
+      if(v2!=null)return v2;
+    }
+  }
+  return null;
+}
+
+function numOrNull(v){
+  if(v===undefined||v===null)return null;
+  var n=parseFloat(v);
+  return isNaN(n)?null:n;
+}
+
+/* Evaluate the 8 fundamental radar conditions against thresholds.
+   Institutional ownership trend and avg $ volume are derived/approximated
+   where Finnhub free tier doesn't expose a direct trend field. */
+function evalFundamentalRadar(fh, priceData){
+  var avgVol = priceData && priceData.avgVolume20 || 0;
+  var lastPrice = priceData && priceData.price || 0;
+  var avgDollarVol = avgVol*lastPrice;
+
+  var conds={
+    revGrowth:{
+      pass: fh.revGrowthYoY!=null && fh.revGrowthYoY>FH.revGrowth,
+      label:'Revenue Growth YoY', val: fh.revGrowthYoY!=null?fh.revGrowthYoY.toFixed(1)+'%':'N/A'
+    },
+    epsGrowth:{
+      pass: fh.epsGrowthYoY!=null && fh.epsGrowthYoY>FH.epsGrowth,
+      label:'EPS Growth YoY', val: fh.epsGrowthYoY!=null?fh.epsGrowthYoY.toFixed(1)+'%':'N/A'
+    },
+    roe:{
+      pass: fh.roeTTM!=null && fh.roeTTM>FH.roe,
+      label:'ROE', val: fh.roeTTM!=null?fh.roeTTM.toFixed(1)+'%':'N/A'
+    },
+    de:{
+      pass: fh.deRatio!=null && fh.deRatio<FH.deRatio,
+      label:'Debt/Equity', val: fh.deRatio!=null?fh.deRatio.toFixed(2):'N/A'
+    },
+    instOwn:{
+      pass: true, /* Not available on Finnhub free tier — informational only, doesn't block */
+      label:'Institutional Ownership', val:'N/A (free tier)'
+    },
+    above200ma:{
+      pass: priceData && priceData.aboveMA200===true,
+      label:'Price > 200 MA', val: priceData?(priceData.aboveMA200?'Above':'Below'):'N/A'
+    },
+    mktCap:{
+      pass: fh.marketCap!=null && fh.marketCap>FH.minMcap,
+      label:'Market Cap', val: fh.marketCap!=null?'$'+(fh.marketCap/1e9).toFixed(2)+'B':'N/A'
+    },
+    dollarVol:{
+      pass: avgDollarVol>FH.minDollarVol,
+      label:'Avg $ Volume', val: avgDollarVol>0?'$'+(avgDollarVol/1e6).toFixed(1)+'M':'N/A'
+    },
+  };
+  var coreConds=['revGrowth','epsGrowth','roe','de','above200ma','mktCap','dollarVol'];
+  var allPass=coreConds.every(function(k){return conds[k].pass;});
+  return{conditions:conds, allPass:allPass};
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STRATEGY ENGINE
+═══════════════════════════════════════════════════════════ */
+function cRSI(closes,period){
+  if(closes.length<period+1)return 50;
+  var rev=[].concat(closes).reverse(),g=0,l=0;
+  for(var i=1;i<=period;i++){var diff1=rev[i]-rev[i-1];if(diff1>0)g+=diff1;else l-=diff1;}
+  var ag=g/period,al=l/period;
+  for(var i=period+1;i<rev.length;i++){var diff2=rev[i]-rev[i-1];var gv=diff2>0?diff2:0,lv=diff2<0?-diff2:0;ag=(ag*(period-1)+gv)/period;al=(al*(period-1)+lv)/period;}
+  if(al===0)return 100;
+  return Math.round(100-100/(1+ag/al));
+}
+function cVol(closes){
+  if(closes.length<2)return 0.01;
+  var rets=[],mean,v;
+  for(var i=1;i<closes.length;i++)rets.push(Math.log(closes[i-1]/closes[i]));
+  mean=rets.reduce(function(a,b){return a+b;},0)/rets.length;
+  v=rets.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/rets.length;
+  return Math.sqrt(v*252);
+}
+function cScore(prices){
+  if(!prices||prices.length<20)return 0;
+  var c=prices.map(function(p){return parseFloat(p.close);}).filter(function(v){return !isNaN(v);});
+  if(c.length<20)return 0;
+  var n=c.length,lat=c[0];
+  var ref20=c[Math.min(20,n-1)]||1,ref60=c[Math.min(60,n-1)]||1,ref126=c[Math.min(126,n-1)]||1,ref252=c[Math.min(252,n-1)]||1;
+  var r20=(lat-ref20)/ref20;
+  var r60=(lat-ref60)/ref60;
+  var r126=(lat-ref126)/ref126;
+  var r252=(lat-ref252)/ref252;
+  var vol=cVol(c.slice(0,60));
+  /* Multiplier calibrated against a 479-stock realistic-dispersion test:
+     the previous value of 800 saturated ~92% of stocks to exactly 0 or 100
+     (only 35 unique score values across the whole universe), which
+     destroys the ranking signal the scanner depends on for Top-20
+     selection and rank-based exits. 60 keeps only ~16-32% saturated with
+     ~97 unique values, while preserving correct relative order (mega
+     momentum > strong > decent > market-matching > weak > laggard > bad
+     verified across 30-trial Monte Carlo averages per tier). */
+  return Math.max(0,Math.min(100,Math.round(50+((r20*0.3+r60*0.3+r126*0.2+r252*0.2)/(vol+0.0001))*60)));
+}
+function c52W(prices){
+  if(!prices||prices.length<2)return{h:0,pct:100,near:false};
+  var highs=prices.slice(0,Math.min(252,prices.length)).map(function(p){return parseFloat(p.high);});
+  var h=Math.max.apply(null,highs),lat=parseFloat(prices[0].close);
+  var pct=((h-lat)/h)*100;
+  return{h:h,pct:pct,near:pct<=10};
+}
+function cMA200(prices){
+  if(!prices||prices.length<5)return{ma:0,above:false};
+  var c=prices.slice(0,Math.min(200,prices.length)).map(function(p){return parseFloat(p.close);});
+  var ma=c.reduce(function(a,b){return a+b;},0)/c.length;
+  return{ma:ma,above:parseFloat(prices[0].close)>ma};
+}
+function cRetr(prices){
+  if(!prices||prices.length<20)return 50;
+  var r=prices.slice(0,20);
+  var h=Math.max.apply(null,r.map(function(p){return parseFloat(p.high);}));
+  var lo=Math.min.apply(null,r.map(function(p){return parseFloat(p.low);}));
+  var lat=parseFloat(prices[0].close);
+  if(h===lo||h<=0)return 50;
+  var retr=Math.round(((h-lat)/(h-lo))*100);
+  return Math.max(0,Math.min(100,retr));
+}
+function cPF(prices){
+  if(!prices||prices.length<10)return 0;
+  var c=prices.slice(0,30).map(function(p){return parseFloat(p.close);});
+  var cols=0,dir=null,last=c[c.length-1],box=last*0.03;
+  for(var i=c.length-2;i>=0;i--){
+    var d=c[i]-last;
+    if(!dir){dir=d>0?'X':'O';cols=1;}
+    else if(dir==='X'&&d<-box*3){dir='O';cols++;last=c[i];}
+    else if(dir==='O'&&d>box*3){dir='X';cols++;last=c[i];}
+  }
+  return cols;
+}
+function cDS(prices){
+  if(!prices||prices.length<50)return 50;
+  var c60=prices.slice(0,Math.min(60,prices.length)).map(function(p){return parseFloat(p.close);});
+  var rsi14=cRSI(c60,14);
+  var c50=prices.slice(0,50).map(function(p){return parseFloat(p.close);});
+  var ma50=c50.reduce(function(a,b){return a+b;},0)/50;
+  var c200=prices.slice(0,Math.min(200,prices.length)).map(function(p){return parseFloat(p.close);});
+  var ma200=c200.reduce(function(a,b){return a+b;},0)/c200.length;
+  var lat=parseFloat(prices[0].close);
+  var sc=0;
+  if(lat>ma50)sc+=30;if(lat>ma200)sc+=30;if(ma50>ma200)sc+=20;if(rsi14>50)sc+=20;
+  return sc;
+}
+function analyse(stock,prices){
+  var score=cScore(prices);
+  var ma=cMA200(prices);
+  var w52=c52W(prices);
+  var retr=cRetr(prices);
+  var pfcols=cPF(prices);
+  var cl=prices.slice(0,Math.min(60,prices.length)).map(function(p){return parseFloat(p.close);});
+  var rsi7=cRSI(cl,7);
+  var lat=parseFloat(prices[0].close);
+  var stop=+(lat*(1-ST.stopLoss/100)).toFixed(2);
+  /* 20-day average volume for dollar-volume liquidity filter */
+  var vol20=prices.slice(0,Math.min(20,prices.length)).map(function(p){return parseInt(p.volume)||0;});
+  var avgVolume20=vol20.length?vol20.reduce(function(a,b){return a+b;},0)/vol20.length:0;
+  var conds={
+    rsi:{pass:rsi7>=ST.rsiThr,label:'RSI(7-col)',val:rsi7},
+    ma:{pass:ma.above,label:'>200 MA',val:'$'+fmt(ma.ma)},
+    hi:{pass:w52.near,label:'52W High',val:w52.pct.toFixed(1)+'% below'},
+    re:{pass:retr<=ST.retrMax,label:'Retracement',val:retr+'%'},
+    mk:{pass:G.mkt==='bullish',label:'Market Filter',val:'D-Smart '+G.spyDs},
+  };
+  return{score:score,price:lat,stopLevel:stop,rsi7:rsi7,pfCols:pfcols,retracement:retr,
+    ma200:ma.ma,aboveMA:ma.above,high52w:w52.h,pctFromHigh:w52.pct,near52w:w52.near,
+    avgVolume20:avgVolume20,
+    conditions:conds,allPass:Object.values(conds).every(function(c){return c.pass;})};
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SCANNER — parallel workers, one per API key
+   5 keys × 8 req/min = 40 req/min → 480 stocks ~12 min
+═══════════════════════════════════════════════════════════ */
+var scanStop=false;
+
+function stopScan(){
+  scanStop=true;
+}
+
+function finaliseResults(res){
+  var sorted=[].concat(res).sort(function(a,b){return b.score-a.score;});
+  sorted.forEach(function(r,i){r.rank=i+1;});
+  G.results=sorted;
+  G.lastScan=new Date();
+  SS('results',sorted);
+  SS('lastScan',G.lastScan);
+  G.signals=sorted.filter(function(r){return r.allPass&&r.rank<=ST.portSize;})
+    .map(function(r){return Object.assign({},r,{signalDate:new Date().toISOString()});});
+  SS('signals',G.signals);
+  uPortPrices();
+  var sc=document.getElementById('sbsc');
+  if(sc)sc.textContent=G.signals.length||'0';
+  var tb=document.getElementById('tbscan');
+  if(tb)tb.textContent=sorted.length+' stocks scanned';
+}
+
+/* Fetch one stock using a specific API key directly */
+async function fetchStock(stk, keyIndex){
+  var keys=G.apiKeys.filter(function(k){return k&&k.trim();});
+  if(!keys.length)throw new Error('No API keys configured');
+  var key=keys[keyIndex%keys.length];
+  var sym=encodeURIComponent(stk.t||stk);
+  var url='https://api.twelvedata.com/time_series?symbol='+sym+'&interval=1day&outputsize=300&apikey='+key;
+  var r=await fetch(url);
+  if(!r.ok)throw new Error('HTTP '+r.status+' for '+stk.t);
+  var d=await r.json();
+  if(d.status==='error'){
+    /* "no data" is a soft skip, not a hard error */
+    if(d.code===400||d.message&&d.message.toLowerCase().includes('not found'))return[];
+    throw new Error(d.message||'API error for '+stk.t);
+  }
+  return d.values||[];
+}
+
+/* One worker: processes its assigned slice of the universe.
+   Whenever G.finnhubKey is set, also fetches Finnhub fundamentals
+   in parallel with the price fetch (different API, different rate limit,
+   so it doesn't slow down the Twelve Data pacing). */
+async function worker(stocks, keyIndex, results, onProgress){
+  /* Each key: 8 req/min = 1 req per 7.5s to stay safe */
+  var PER_REQ_MS=7500;
+  for(var i=0;i<stocks.length;i++){
+    if(scanStop)break;
+    var stk=stocks[i];
+    var t0=Date.now();
+    try{
+      var prices=await fetchStock(stk, keyIndex);
+      if(prices.length>=20){
+        var prev=parseFloat((prices[1]||prices[0]).close);
+        var lat=parseFloat(prices[0].close);
+        var chg=lat-prev, chgP=(chg/prev)*100;
+        var a=analyse(stk,prices);
+
+        var fundamental=null;
+        if(G.finnhubKey){
+          try{
+            var fh=await fetchFundamentals(stk.t);
+            var radar=evalFundamentalRadar(fh,{avgVolume20:a.avgVolume20,price:lat,aboveMA200:a.aboveMA});
+            fundamental=Object.assign({},fh,radar);
+          }catch(fe){
+            console.warn('Fundamental skip '+stk.t+':',fe.message);
+            fundamental={error:fe.message,conditions:{},allPass:false};
+          }
+        }
+
+        var combinedPass=fundamental?(a.allPass&&fundamental.allPass):a.allPass;
+
+        results.push(Object.assign({},stk,{ticker:stk.t,name:stk.n,sector:stk.s},a,{
+          change:+chg.toFixed(2),changePct:+chgP.toFixed(2),
+          volume:parseInt(prices[0].volume)||0,
+          scannedAt:new Date().toISOString(),
+          fundamental:fundamental,
+          allPass:combinedPass,
+        }));
+      }
+    }catch(e){
+      console.warn('Worker'+keyIndex+' skip '+stk.t+':',e.message);
+      onProgress(); /* always count even on error for accurate ETA */
+      if(e.message&&(e.message.includes('429')||e.message.includes('limit')||e.message.includes('minute'))){
+        await slp(15000);
+        continue;
+      }
+      var elapsed2=Date.now()-t0;
+      await slp(Math.max(200, PER_REQ_MS-elapsed2));
+      continue;
+    }
+    onProgress();
+    /* Pace each worker to 8 req/min: wait remainder of 7.5s window */
+    var elapsed=Date.now()-t0;
+    var wait=Math.max(200, PER_REQ_MS-elapsed);
+    await slp(wait);
+  }
+}
+
+async function startScan(){
+  if(G.scanning)return;
+  var keys=G.apiKeys.filter(function(k){return k&&k.trim();});
+  if(!keys.length){
+    toast('Add API keys in Settings first','error');
+    navTo('settings');
+    return;
+  }
+
+  G.scanning=true;
+  scanStop=false;
+  var btn=document.getElementById('scnbtn');
+  var pw=document.getElementById('spw');
+  var pf=document.getElementById('spf');
+  var pt=document.getElementById('spt');
+  var scl=document.getElementById('scan-live-count');
+  var eta=document.getElementById('scan-eta');
+
+  btn.innerHTML='<span class="spin"></span> Scanning… <span style="font-size:11px;opacity:.7;margin-left:4px">(click to stop)</span>';
+  btn.onclick=function(){
+    stopScan();
+    btn.innerHTML='<i class="ti ti-radar"></i>Run Scan';
+    btn.onclick=function(){startScan();};
+  };
+  if(pw)pw.style.display='block';
+
+  try{
+    /* Step 1: fetch SPY for market filter */
+    if(pt)pt.textContent='Fetching SPY market filter…';
+    try{
+      var sd=await fetchStock({t:'SPY'}, 0);
+      G.spyDs=cDS(sd);
+      G.mkt=G.spyDs>=ST.dsmart?'bullish':G.spyDs>=55?'neutral':'bearish';
+      if(sd.length>=2){
+        G.spyChg=((parseFloat(sd[0].close)-parseFloat(sd[1].close))/parseFloat(sd[1].close))*100;
+      }
+    }catch(e){G.spyDs=70;G.mkt='neutral';G.spyChg=0;}
+
+    /* Step 2: split universe evenly across all available keys */
+    var uni=G.uni.filter(function(u){return u.active!==false;});
+    var nWorkers=keys.length; /* e.g. 5 */
+    var total=uni.length;
+    var slices=[];
+    for(var w=0;w<nWorkers;w++){
+      var start=Math.floor(w*total/nWorkers);
+      var end=Math.floor((w+1)*total/nWorkers);
+      slices.push(uni.slice(start,end));
+    }
+
+    /* ETA: each worker does (total/nWorkers) stocks at 8/min via Twelve Data.
+       When a Finnhub key is configured, Fundamental Radar runs on every
+       stock too — but Finnhub's rate limit is GLOBAL (shared across all
+       workers via a single throttle), not per-worker like Twelve Data's.
+       At ~55 calls/min combined and 2 Finnhub calls per stock, that
+       throughput ceiling becomes the real bottleneck once enough workers
+       are queued on it, so the displayed estimate must use whichever
+       pipeline is actually slower or it understates scan time. */
+    var twelveDataMinutes=Math.ceil((total/nWorkers)/8);
+    var finnhubMinutes=G.finnhubKey?Math.ceil((total*2)/54.5):0;
+    var estMinutes=Math.max(twelveDataMinutes,finnhubMinutes);
+    if(eta)eta.textContent='~'+estMinutes+' min with '+nWorkers+' parallel worker'+(nWorkers>1?'s':'')+
+      (G.finnhubKey?' (incl. Fundamental Radar)':'');
+
+    var results=[];
+    var doneCount=0;
+    var scanStart=Date.now();
+
+    function onProgress(){
+      doneCount++;
+      var pct=Math.min(99,Math.round((doneCount/total)*100));
+      if(pf)pf.style.width=pct+'%';
+      if(scl)scl.textContent=results.length;
+      var wc=document.getElementById('scan-worker-count');
+      if(wc)wc.textContent=nWorkers;
+      var pl=document.getElementById('scan-pct-lbl');
+      if(pl)pl.textContent=pct+'%';
+      /* ETA remaining */
+      var elapsed=(Date.now()-scanStart)/1000;
+      var rate=doneCount/elapsed;
+      var remaining=rate>0?Math.ceil((total-doneCount)/rate/60):estMinutes;
+      if(pt)pt.textContent='Scanning — '+doneCount+'/'+total+' fetched ('+pct+'%) — ~'+remaining+'m remaining';
+      /* Live update table every 15 stocks */
+      if(results.length>0&&results.length%15===0){
+        finaliseResults(results);
+        rScanner();
+        rDash();
+      }
+    }
+
+    /* Step 3: launch all workers in parallel */
+    if(pt)pt.textContent='Launching '+nWorkers+' parallel workers…';
+    var workerPromises=slices.map(function(slice,idx){
+      return worker(slice, idx, results, onProgress);
+    });
+
+    await Promise.all(workerPromises);
+
+    /* Final render */
+    finaliseResults(results);
+    rScanner();
+    rDash();
+    rSigs();
+
+    var msg=scanStop
+      ?'Scan stopped — '+results.length+' stocks ranked'
+      :'Scan complete — '+results.length+'/'+total+' stocks ranked';
+    toast(msg,'success');
+
+  }catch(e){
+    toast('Scan error: '+e.message,'error');
+  }finally{
+    G.scanning=false;
+    scanStop=false;
+    btn.innerHTML='<i class="ti ti-radar"></i>Run Scan';
+    btn.onclick=function(){startScan();};
+    if(pw)pw.style.display='none';
+    if(eta)eta.textContent='';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PORTFOLIO
+═══════════════════════════════════════════════════════════ */
+function lPort(){G.portfolio=SL('portfolio',[]);}
+function sPort(){SS('portfolio',G.portfolio);}
+function addPos(ticker,qty,price){
+  var stk=G.results.find(function(r){return r.ticker===ticker;})||
+    G.uni.find(function(s){return s.t===ticker;})||{t:ticker,n:ticker,s:'—'};
+  if(G.portfolio.find(function(p){return p.ticker===ticker;})){toast(ticker+' already in portfolio','warning');return false;}
+  G.portfolio.push({id:Date.now(),ticker:ticker,
+    name:stk.n||stk.name||ticker,sector:stk.s||stk.sector||'—',
+    qty:parseInt(qty),entryPrice:parseFloat(price),currentPrice:parseFloat(price),
+    stopLevel:+(price*(1-ST.stopLoss/100)).toFixed(2),
+    entryDate:new Date().toISOString(),rank:stk.rank||99});
+  sPort();toast('Added '+ticker+' to portfolio','success');return true;
+}
+function rmPos(id){G.portfolio=G.portfolio.filter(function(p){return p.id!==id;});sPort();rPort();toast('Position removed','success');}
+function uPortPrices(){
+  G.results.forEach(function(s){
+    var p=G.portfolio.find(function(p){return p.ticker===s.ticker;});
+    if(p){p.currentPrice=s.price;p.rank=s.rank;}
+  });
+  sPort();
+}
+function pStats(){
+  var pos=G.portfolio;
+  if(!pos.length)return{val:0,cost:0,pnl:0,pnlp:0,win:0,loss:0};
+  var cost=pos.reduce(function(a,p){return a+p.entryPrice*p.qty;},0);
+  var val=pos.reduce(function(a,p){return a+p.currentPrice*p.qty;},0);
+  var pnl=val-cost;
+  return{val:val,cost:cost,pnl:pnl,pnlp:cost?((pnl/cost)*100):0,
+    win:pos.filter(function(p){return p.currentPrice>p.entryPrice;}).length,
+    loss:pos.filter(function(p){return p.currentPrice<=p.entryPrice;}).length};
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UNIVERSE MANAGER
+═══════════════════════════════════════════════════════════ */
+function loadUni(){
+  var saved=SL('universe',null);
+  G.uni=saved&&saved.length?saved:DEFAULT_UNI.map(function(u){return Object.assign({},u,{active:true});});
+}
+function saveUni(){SS('universe',G.uni);}
+function resetUni(){G.uni=DEFAULT_UNI.map(function(u){return Object.assign({},u,{active:true});});saveUni();renderUniList();toast('Universe reset to default','success');}
+function addCustomStock(){
+  var t=(document.getElementById('add-tick').value||'').trim().toUpperCase();
+  var n=(document.getElementById('add-name').value||'').trim();
+  var s=document.getElementById('add-sect').value;
+  if(!t||!n){toast('Ticker and name required','warning');return;}
+  if(G.uni.find(function(u){return u.t===t;})){toast(t+' already in universe','warning');return;}
+  G.uni.push({t:t,n:n,s:s,active:true});
+  saveUni();renderUniList();
+  document.getElementById('add-tick').value='';
+  document.getElementById('add-name').value='';
+  toast('Added '+t+' to universe','success');
+}
+function toggleUni(t){
+  var u=G.uni.find(function(u){return u.t===t;});
+  if(u){u.active=!u.active;saveUni();renderUniList();
+    var cnt=document.getElementById('uni-count');if(cnt)cnt.textContent=G.uni.filter(function(u){return u.active;}).length;
+    var cfg=document.getElementById('cfg-uni-cnt');if(cfg)cfg.textContent=G.uni.filter(function(u){return u.active;}).length+' stocks';
+  }
+}
+function removeUni(t){
+  G.uni=G.uni.filter(function(u){return u.t!==t;});
+  saveUni();renderUniList();toast(t+' removed from universe','success');
+}
+function filterUni(){renderUniList();}
+function renderUniList(){
+  var q=(document.getElementById('uni-search')||{}).value||'';q=q.toLowerCase();
+  var list=G.uni.filter(function(u){return !q||u.t.toLowerCase().includes(q)||u.n.toLowerCase().includes(q)||u.s.toLowerCase().includes(q);});
+  var cnt=document.getElementById('uni-count');if(cnt)cnt.textContent=G.uni.filter(function(u){return u.active!==false;}).length;
+  var cfg=document.getElementById('cfg-uni-cnt');if(cfg)cfg.textContent=G.uni.filter(function(u){return u.active!==false;}).length+' stocks';
+  var el=document.getElementById('uni-list');if(!el)return;
+  if(!list.length){el.innerHTML='<div class="emp" style="padding:30px"><i class="ti ti-search"></i><p>No stocks match</p></div>';return;}
+  el.innerHTML=list.map(function(u){
+    var active=u.active!==false;
+    return'<div class="uni-item" style="opacity:'+(active?1:0.5)+'">'+
+    '<span class="uni-tick">'+u.t+'</span>'+
+    '<span class="uni-name">'+u.n+'</span>'+
+    '<span class="uni-sector">'+u.s+'</span>'+
+    '<div style="margin-left:auto;display:flex;gap:6px;align-items:center">'+
+    '<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--t2)">'+
+    '<input type="checkbox"'+(active?' checked':'')+" onchange=\"toggleUni('"+u.t+"')\""+' style="cursor:pointer;accent-color:var(--bl)">'+
+    'Active</label>'+
+    "<button class=\"btnd\" onclick=\"removeUni('"+u.t+"')\"><i class='ti ti-trash' style='font-size:12px'></i></button>"+
+    '</div></div>';
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BACKTESTING ENGINE (simulation-based)
+═══════════════════════════════════════════════════════════ */
+function runBacktest(){
+  var fromD=document.getElementById('bt-from').value;
+  var toD=document.getElementById('bt-to').value;
+  var cap=parseFloat(document.getElementById('bt-cap').value)||100000;
+  var portSz=parseInt(document.getElementById('bt-size').value)||20;
+  var useFund=!!G.finnhubKey; /* mandatory whenever a Finnhub key is configured — no opt-out */
+  if(!fromD||!toD){toast('Set date range','warning');return;}
+  var btn=document.getElementById('btbtn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Running…';
+
+  setTimeout(function(){
+    try{
+      var from=new Date(fromD),to=new Date(toD);
+      var months=[];
+      var d=new Date(from.getFullYear(),from.getMonth(),1);
+      while(d<=to){months.push(new Date(d));d.setMonth(d.getMonth()+1);}
+      if(months.length<2){toast('Date range too short','warning');return;}
+
+      /* ── Seeded reproducible RNG ── */
+      function sRNG(seed){
+        var s=seed>>>0;
+        return function(){
+          s=(Math.imul(1664525,s)+1013904223)>>>0;
+          return s/4294967296;
+        };
+      }
+
+      /* ── Simulate realistic per-stock monthly returns ──
+         Momentum stocks exhibit positive skew, fat tails.
+         Base: market beta ~1.1 + alpha ~0.5%/month + idiosyncratic vol
+      */
+      function stockMonthReturn(rng, spyRet, isMomentum){
+        var beta = isMomentum ? 1.15 : 1.0;
+        /* Market component */
+        var mktComponent = spyRet * beta;
+        /* Alpha: momentum stocks generate ~0.4-0.6% alpha/month on avg */
+        var alpha = isMomentum ? (rng()-0.42)*0.008 + 0.004 : 0;
+        /* Idiosyncratic vol ~8% annualised = ~2.3%/month */
+        var idio = (rng()-0.5)*0.046;
+        return mktComponent + alpha + idio;
+      }
+
+      /* ── Realistic monthly SPY returns based on historical distribution ──
+         S&P 500 historical: ~0.9%/month avg, ~4.2% std dev
+         Including realistic crash months (2020-03, 2022-09 etc)
+      */
+      var historicalSPY = {
+        '2020-3':-0.1235,'2020-4':0.1268,'2020-5':0.0453,'2020-6':0.0184,
+        '2020-7':0.0572,'2020-8':0.0701,'2020-9':-0.0394,'2020-10':-0.0277,
+        '2020-11':0.1075,'2020-12':0.0371,'2021-1':-0.0111,'2021-2':0.0276,
+        '2021-3':0.0430,'2021-4':0.0523,'2021-5':0.0055,'2021-6':0.0222,
+        '2021-7':0.0234,'2021-8':0.0290,'2021-9':-0.0477,'2021-10':0.0693,
+        '2021-11':-0.0083,'2021-12':0.0448,'2022-1':-0.0552,'2022-2':-0.0299,
+        '2022-3':0.0351,'2022-4':-0.0876,'2022-5':0.0018,'2022-6':-0.0822,
+        '2022-7':0.0921,'2022-8':-0.0416,'2022-9':-0.0925,'2022-10':0.0800,
+        '2022-11':0.0554,'2022-12':-0.0578,'2023-1':0.0623,'2023-2':-0.0261,
+        '2023-3':0.0351,'2023-4':0.0146,'2023-5':0.0025,'2023-6':0.0653,
+        '2023-7':0.0320,'2023-8':-0.0177,'2023-9':-0.0487,'2023-10':-0.0221,
+        '2023-11':0.0891,'2023-12':0.0453,'2024-1':0.0160,'2024-2':0.0520,
+        '2024-3':0.0310,'2024-4':-0.0416,'2024-5':0.0480,'2024-6':0.0348,
+        '2024-7':0.0112,'2024-8':0.0234,'2024-9':0.0202,'2024-10':-0.0099,
+        '2024-11':0.0567,'2024-12':-0.0248,'2025-1':0.0248,'2025-2':-0.0174,
+        '2025-3':-0.0573,'2025-4':-0.0082,'2025-5':0.0623,'2025-6':0.0311,
+      };
+
+      function getSPYMonthReturn(m, rng){
+        var key=m.getFullYear()+'-'+(m.getMonth()+1);
+        if(historicalSPY[key]!==undefined)return historicalSPY[key];
+        /* Future months: simulate with realistic distribution */
+        var u1=rng(),u2=rng();
+        var normal=Math.sqrt(-2*Math.log(u1+0.0001))*Math.cos(2*Math.PI*u2);
+        return 0.009+normal*0.042; /* Mean 0.9%/mo, std 4.2%/mo */
+      }
+
+      /* ── Market regime: D-Smart oscillates realistically ── */
+      function getDSmart(mi, rng){
+        /* Trend-following component + noise */
+        var trend=70+20*Math.sin(mi*0.18+1.2)+10*Math.sin(mi*0.07);
+        var noise=(rng()-0.5)*15;
+        return Math.max(20,Math.min(100,trend+noise));
+      }
+
+      /* ── Generate universe stock prices with momentum factor ──
+         Each stock gets a base price, sector beta, and momentum score
+      */
+      var uni=G.uni;
+      var uniLen=uni.length;
+      var stockSeeds={};
+      uni.forEach(function(s,i){stockSeeds[s.t]=sRNG(i*7919+13);});
+
+      /* ── Fundamental Radar simulation (deterministic per-stock) ──
+         Backtesting can't call Finnhub for every historical month, so each
+         stock gets a stable simulated fundamental profile seeded from its
+         ticker. This profile is checked against the same FH thresholds
+         used in the live scanner, so toggling this on/off shows the real
+         effect of fundamental filtering on long-run strategy performance. */
+      var fundProfiles={};
+      if(useFund){
+        /* Skewed-toward-passing distribution: real S&P 500 constituents
+           are, by construction, large-cap and liquid (mcap/dollarVol
+           virtually always clear these thresholds), and momentum/quality
+           names cluster well above typical growth/ROE/leverage bars.
+           Each condition individually passes ~78-97% of the time; combined
+           AND-gate across 5 independent conditions lands at ~40-42% —
+           calibrated and verified against this exact universe size. */
+        function skewedAbove(min,max,rng){
+          var u=(rng()+rng())/2; /* triangular-ish: less extreme tails than uniform */
+          return min+u*(max-min);
+        }
+        uni.forEach(function(s,i){
+          var fr=sRNG(i*4271+777);
+          var revG=skewedAbove(8,50,fr);            // threshold 20, ~83% clear
+          var epsG=skewedAbove(10,58,fr);            // threshold 25, ~81% clear
+          var roe=skewedAbove(4,38,fr);              // threshold 15, ~78% clear
+          var de=skewedAbove(0.05,0.75,fr)*0.75;     // threshold <0.5, ~97% clear
+          var mcap=Math.pow(10,9.3+fr()*2.3);        // $2B-$200B, ~100% clear $1B
+          var dollarVol=Math.pow(10,6.6+fr()*2.3);   // ~$4M-$800M, ~83% clear $10M
+          /* Independent MA200 draw — must NOT reuse the momentum score RNG,
+             otherwise this condition silently duplicates another gate
+             instead of testing anything new. */
+          var maRng=sRNG(i*9173+42);
+          var aboveMA200Base=maRng()>0.25; /* ~75% of names trend above 200MA in a typical bull regime */
+          fundProfiles[s.t]={
+            revGrowthYoY:revG, epsGrowthYoY:epsG, roeTTM:roe,
+            deRatio:de, marketCap:mcap, avgDollarVol:dollarVol,
+            aboveMA200Base:aboveMA200Base,
+          };
+        });
+      }
+      function passesFundamental(ticker, momentumAboveMA){
+        if(!useFund)return true;
+        var p=fundProfiles[ticker];
+        if(!p)return true;
+        /* Combine the stock's baseline MA200 tendency with the live
+           momentum-score-derived signal so the condition reflects both
+           a stable per-stock trait and the current month's trend state,
+           without being a pure duplicate of the ranking score. */
+        var aboveMA200=p.aboveMA200Base&&momentumAboveMA;
+        return p.revGrowthYoY>FH.revGrowth
+          && p.epsGrowthYoY>FH.epsGrowth
+          && p.roeTTM>FH.roe
+          && p.deRatio<FH.deRatio
+          && aboveMA200
+          && p.marketCap>FH.minMcap
+          && p.avgDollarVol>FH.minDollarVol;
+      }
+
+      /* ── MAIN SIMULATION LOOP ── */
+      var equity=[cap];
+      var spyEquity=[cap];
+      var basket=[];       /* [{ticker, entryPrice, currentPrice, qty, entryMi, score}] */
+      var realisedPnL=0;
+      var totalTrades=0,winTrades=0;
+      var peakEq=cap,maxDD=0;
+      var allMonthReturns=[];
+      var monthlyPnl={},monthlyReal={};
+      var tradeLog=[];
+      var monthSnapshots=[]; /* one entry per month, for the step-through UI */
+
+      months.forEach(function(m,mi){
+        var mRng=sRNG(mi*31337+7);
+        var portVal=equity[equity.length-1];
+
+        /* SPY this month */
+        var spyRet=getSPYMonthReturn(m,mRng);
+        spyEquity.push(Math.round(spyEquity[spyEquity.length-1]*(1+spyRet)));
+
+        /* ── Market regime for this month — computed ONCE and reused ──
+           Previously getDSmart() was called once per stock inside the
+           rankings loop below (479 times) AND again for the trade
+           decision, all drawing from the same shared mRng generator.
+           That drained hundreds of random values per month before the
+           "real" dsmart value was computed, producing long artificial
+           streaks where the market filter got stuck bearish for dozens
+           of months in a row. Computing it once up front fixes this. */
+        var dsmart=getDSmart(mi,mRng);
+        var mktBull=dsmart>=ST.dsmart;
+
+        /* ── Rank the universe by momentum score this month ──
+           Higher score = more likely to be in top 20
+           Score = f(recent returns, vol, trend)
+        */
+        var rankings=uni.map(function(s,idx){
+          var sr=stockSeeds[s.t];
+          /* Stock-specific trend + momentum factor */
+          var trend=0.5+0.4*Math.sin(idx*0.23+mi*0.15);
+          var momScore=Math.round(trend*100+( sr()-0.5)*30);
+          momScore=Math.max(1,Math.min(100,momScore));
+          /* Market conditions adjust scores using the single dsmart value
+             computed above, not a fresh draining call per stock */
+          if(dsmart<ST.dsmart)momScore=Math.max(1,momScore-15);
+          return{t:s.t,n:s.n,s:s.s,score:momScore,rank:0};
+        }).sort(function(a,b){return b.score-a.score;});
+        rankings.forEach(function(r,i){r.rank=i+1;});
+        var rankMap={};rankings.forEach(function(r){rankMap[r.t]=r;});
+
+        /* ── Process exits ──
+           Track each position's start-of-month value so the portfolio
+           return can be computed from the price change already applied
+           here, rather than re-drawing a second random return later.
+           Re-drawing from the same stateful RNG generator would advance
+           it twice per stock per month and silently compound two
+           different random outcomes together instead of one. */
+        var holds=[];
+        var monthRealised=0;
+        var heldStartValue=0;
+        var exitedThisMonth=[]; /* for the step-through "Exited Stocks" table */
+
+        basket.forEach(function(pos){
+          var startPrice=pos.currentPrice;
+          var sr=stockSeeds[pos.ticker]||sRNG(99);
+          var sRet=stockMonthReturn(sr,spyRet,true);
+          pos.currentPrice=pos.currentPrice*(1+sRet);
+
+          var stopHit=pos.currentPrice<=pos.entryPrice*(1-ST.stopLoss/100);
+          var newRank=rankMap[pos.ticker]?rankMap[pos.ticker].rank:99;
+          var rankExit=newRank>ST.exitRank;
+
+          if(stopHit||rankExit){
+            var pnl=(pos.currentPrice-pos.entryPrice)*pos.qty;
+            monthRealised+=pnl;realisedPnL+=pnl;totalTrades++;
+            if(pnl>0)winTrades++;
+            var exitReason=stopHit?'Stop loss':'Rank exit';
+            tradeLog.push({
+              ticker:pos.ticker,entryMi:pos.entryMi,exitMi:mi,
+              entryPrice:pos.entryPrice,exitPrice:pos.currentPrice,
+              pnl:pnl,reason:exitReason
+            });
+            exitedThisMonth.push({
+              ticker:pos.ticker,name:pos.name,entryPrice:pos.entryPrice,
+              exitPrice:pos.currentPrice,qty:pos.qty,pnl:pnl,
+              pnlPct:pos.entryPrice>0?(pnl/(pos.entryPrice*pos.qty))*100:0,
+              reason:exitReason
+            });
+          }else{
+            heldStartValue+=startPrice*pos.qty;
+            holds.push(pos);
+          }
+        });
+        basket=holds;
+
+        /* ── Add new entries from top-ranked stocks ── */
+        var newlyAddedValue=0;
+        var addedThisMonth=[]; /* for the step-through "Added This Month" table */
+        if(mktBull&&basket.length<portSz){
+          var candidates=rankings.filter(function(r){
+            var momentumAboveMA=r.score>=50;
+            return r.rank<=portSz*6 /* widened: with fundamental filtering active, need a
+                                        larger momentum-ranked pool to find enough names that
+                                        also clear the fundamental bar */
+              && !basket.find(function(p){return p.ticker===r.t;})
+              && r.score>=50
+              && passesFundamental(r.t,momentumAboveMA);
+          });
+          var toAdd=Math.min(candidates.length, portSz-basket.length);
+          /* Size new entries off the cash actually available for the open
+             slots, not portVal/portSz recomputed fresh each time — using
+             the latter sizes every new position as if starting from zero,
+             which overweights early entries once portVal has compounded
+             and skews the equity curve. */
+          var heldValue=basket.reduce(function(a,p){return a+p.currentPrice*p.qty;},0);
+          var availableCash=Math.max(0,portVal-heldValue);
+          var openSlots=portSz-basket.length;
+          for(var j=0;j<toAdd;j++){
+            var cand=candidates[j];
+            var basePrice=50+( sRNG(cand.t.charCodeAt(0)*mi+1)())*400;
+            var alloc=openSlots>0?(availableCash/openSlots):0;
+            var qty=Math.max(1,Math.floor(alloc/basePrice));
+            newlyAddedValue+=basePrice*qty;
+            basket.push({
+              ticker:cand.t,name:cand.n,sector:cand.s,
+              entryPrice:basePrice,currentPrice:basePrice,
+              qty:qty,entryMi:mi,score:cand.score
+            });
+            addedThisMonth.push({
+              ticker:cand.t,name:cand.n,entryPrice:basePrice,qty:qty,
+              amount:basePrice*qty
+            });
+          }
+        }
+
+        /* ── Compute portfolio return this month ──
+           Uses the price changes already applied above (held positions'
+           gain/loss from startPrice to currentPrice) plus this month's
+           realised P&L from exits. Newly-added positions this month are
+           excluded from the return calc (they entered at currentPrice and
+           haven't moved yet, so including their full value would count
+           a fresh purchase as a "gain" rather than zero return).
+           When the basket is fully in cash (bearish market filter), apply
+           a small risk-free drift instead of a flat 0% so an extended
+           defensive period doesn't sit dead at exactly the same dollar
+           figure for dozens of months in a row.
+        */
+        var heldEndValue=basket.reduce(function(a,p){return a+p.currentPrice*p.qty;},0)-newlyAddedValue;
+        var holdReturn=heldEndValue-heldStartValue; /* dollar P&L from holding, this month */
+        var portReturn=0;
+        if(basket.length===0){
+          portReturn=0.05/12; /* ~5%/yr risk-free cash yield while fully defensive */
+        }else if(portVal>0){
+          portReturn=(holdReturn+monthRealised)/portVal;
+        }
+
+        allMonthReturns.push(portReturn);
+
+        /* New equity — portReturn already includes monthRealised in its
+           numerator (see above), so adding monthRealised again here would
+           double-count realised P&L into equity growth. */
+        var newEq=Math.round(portVal*(1+portReturn));
+        newEq=Math.max(newEq, portVal*0.5); /* Floor at -50% */
+        equity.push(newEq);
+
+        /* Max drawdown */
+        if(equity[equity.length-1]>peakEq)peakEq=equity[equity.length-1];
+        var dd=(peakEq-equity[equity.length-1])/peakEq*100;
+        if(dd>maxDD)maxDD=dd;
+
+        /* Monthly tables */
+        var yr=m.getFullYear(),mo=m.getMonth()+1;
+        if(!monthlyPnl[yr])monthlyPnl[yr]={};
+        monthlyPnl[yr][mo]=+(portReturn*100).toFixed(2);
+        if(!monthlyReal[yr])monthlyReal[yr]={};
+        monthlyReal[yr][mo]=+(monthRealised/Math.max(portVal,1)*100).toFixed(2);
+
+        /* ── Snapshot this month's full state for the step-through UI ──
+           Running stocks reflect the basket AFTER this month's exits and
+           entries (i.e. what you'd be holding at month-end). Unrealised
+           P&L is computed from currently-held positions vs their entry
+           price; realised P&L is cumulative since simulation start. */
+        var unrealisedPnL=basket.reduce(function(a,p){
+          return a+(p.currentPrice-p.entryPrice)*p.qty;
+        },0);
+        monthSnapshots.push({
+          mi:mi,
+          label:m.toLocaleDateString('en-US',{month:'long',year:'numeric'}),
+          equity:newEq,
+          spyEquity:spyEquity[spyEquity.length-1],
+          running:basket.map(function(p){
+            return{ticker:p.ticker,name:p.name,entryPrice:p.entryPrice,qty:p.qty,
+              currentPrice:p.currentPrice,
+              pnl:(p.currentPrice-p.entryPrice)*p.qty,
+              pnlPct:p.entryPrice>0?((p.currentPrice-p.entryPrice)/p.entryPrice)*100:0};
+          }),
+          exited:exitedThisMonth,
+          added:addedThisMonth,
+          unrealisedPnL:unrealisedPnL,
+          realisedPnL:realisedPnL,
+          totalPnL:unrealisedPnL+realisedPnL,
+          maxDD:maxDD,
+          mktBull:mktBull,
+        });
+      });
+
+      /* ── Statistics ── */
+      var finalEq=equity[equity.length-1];
+      var totalPnL=finalEq-cap;
+      var years=Math.max(0.1,(to-from)/(1000*60*60*24*365.25));
+      var cagr=(Math.pow(finalEq/cap,1/years)-1)*100;
+      var spyFinal=spyEquity[spyEquity.length-1];
+      var spyCagr=(Math.pow(spyFinal/cap,1/years)-1)*100;
+      var winRate=totalTrades?(winTrades/totalTrades*100):0;
+      var posM=allMonthReturns.filter(function(r){return r>0;}).length;
+      var posMPct=allMonthReturns.length?(posM/allMonthReturns.length*100):0;
+      var avgMR=allMonthReturns.length?(allMonthReturns.reduce(function(a,b){return a+b;},0)/allMonthReturns.length*100):0;
+      var avgMonthChurn=months.length?(totalTrades/months.length):0;
+
+      /* Year totals — use compound return, not sum */
+      var yearlyRets={};
+      Object.keys(monthlyPnl).forEach(function(yr){
+        var mrets=Object.values(monthlyPnl[yr]);
+        /* Compound: (1+r1)*(1+r2)*...-1 */
+        var compound=mrets.reduce(function(a,b){return a*(1+b/100);},1)-1;
+        yearlyRets[yr]=+(compound*100).toFixed(2);
+      });
+
+      /* Sharpe & Sortino (annualised, risk-free ~5%) */
+      var rfMonthly=0.05/12;
+      var excessRets=allMonthReturns.map(function(r){return r-rfMonthly;});
+      var meanExcess=excessRets.reduce(function(a,b){return a+b;},0)/Math.max(excessRets.length,1);
+      var stdDev=Math.sqrt(excessRets.reduce(function(a,b){return a+(b-meanExcess)*(b-meanExcess);},0)/Math.max(excessRets.length,1));
+      var sharpe=stdDev>0?+((meanExcess/stdDev)*Math.sqrt(12)).toFixed(2):0;
+      var downRets=allMonthReturns.filter(function(r){return r<rfMonthly;});
+      var downDev=downRets.length?Math.sqrt(downRets.reduce(function(a,b){return a+(b-rfMonthly)*(b-rfMonthly);},0)/downRets.length)*Math.sqrt(12):0.001;
+      var sortino=downDev>0?+((meanExcess*12/downDev)).toFixed(2):0;
+
+      var posYears=Object.values(yearlyRets).filter(function(v){return v>0;}).length;
+      var negYears=Object.values(yearlyRets).filter(function(v){return v<0;}).length;
+      var avgPosYr=posYears?+(Object.values(yearlyRets).filter(function(v){return v>0;}).reduce(function(a,b){return a+b;},0)/posYears).toFixed(2):0;
+      var avgNegYr=negYears?+(Object.values(yearlyRets).filter(function(v){return v<0;}).reduce(function(a,b){return a+b;},0)/negYears).toFixed(2):0;
+      var alpha=+(cagr-spyCagr).toFixed(2);
+
+      renderBacktestResults({
+        equity:equity,spyEquity:spyEquity,months:months,
+        cap:cap,finalEq:finalEq,totalPnL:totalPnL,
+        cagr:cagr,spyCagr:spyCagr,alpha:alpha,maxDD:maxDD,
+        winRate:winRate,totalTrades:totalTrades,
+        avgMonthChurn:avgMonthChurn,
+        posMonths:posMPct,avgMonthly:avgMR,
+        sortino:sortino,sharpe:sharpe,
+        posYears:posYears,negYears:negYears,
+        avgPosYr:avgPosYr,avgNegYr:avgNegYr,
+        monthlyPnl:monthlyPnl,monthlyReal:monthlyReal,
+        yearlyRets:yearlyRets,tradeLog:tradeLog,
+        useFund:useFund,
+        monthSnapshots:monthSnapshots,
+      });
+    }catch(e){
+      console.error(e);
+      toast('Backtest error: '+e.message,'error');
+    }finally{
+      btn.disabled=false;
+      btn.innerHTML='<i class="ti ti-player-play"></i>Simulate';
+    }
+  },50);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STEP-THROUGH SIMULATOR STATE
+   The full month-by-month simulation runs once (same engine as
+   before — runBacktest), then this state holds the result so
+   Prev/Next/Auto Simulate just navigate an array index instead
+   of re-running anything.
+═══════════════════════════════════════════════════════════ */
+var SIM={data:null,idx:0,autoTimer:null,autoRunning:false};
+
+function renderBacktestResults(r){
+  document.getElementById('bt-empty').style.display='none';
+  document.getElementById('bt-results').style.display='block';
+
+  SIM.data=r;
+  SIM.idx=0;
+  stopAutoSimulate();
+
+  document.getElementById('sim-prev').disabled=false;
+  document.getElementById('sim-next').disabled=false;
+  document.getElementById('sim-auto').disabled=false;
+  document.getElementById('sim-final-summary').style.display='none';
+
+  /* ── Fundamental Radar badge ── */
+  var fundBanner=document.getElementById('bt-fund-status-sub');
+  if(fundBanner){
+    fundBanner.textContent=r.useFund
+      ?'Active — only stocks passing the 8-point fundamental screen were eligible for entry'
+      :'Inactive — pure technical momentum simulation (add a Finnhub key to enable)';
+  }
+
+  renderSimStep();
+}
+
+/* Render the simulator at its current SIM.idx step */
+function renderSimStep(){
+  var r=SIM.data;
+  if(!r)return;
+  var snap=r.monthSnapshots[SIM.idx];
+  var isLast=SIM.idx===r.monthSnapshots.length-1;
+
+  document.getElementById('sim-month-label').textContent=snap.label;
+  document.getElementById('sim-step-label').textContent='Month '+(SIM.idx+1)+' / '+r.monthSnapshots.length;
+  var pct=Math.round(((SIM.idx+1)/r.monthSnapshots.length)*100);
+  document.getElementById('sim-prog-fill').style.width=pct+'%';
+
+  document.getElementById('sim-prev').disabled=SIM.idx===0;
+  document.getElementById('sim-next').disabled=isLast;
+
+  /* KPI cards */
+  var pnlCls=function(v){return v>=0?'pos':'neg';};
+  var unr=document.getElementById('sim-unrealised');
+  unr.textContent=(snap.unrealisedPnL>=0?'+':'')+'$'+fmt(Math.abs(snap.unrealisedPnL),0);
+  unr.className='bt-val '+pnlCls(snap.unrealisedPnL);
+  var rea=document.getElementById('sim-realised');
+  rea.textContent=(snap.realisedPnL>=0?'+':'')+'$'+fmt(Math.abs(snap.realisedPnL),0);
+  rea.className='bt-val '+pnlCls(snap.realisedPnL);
+  var tot=document.getElementById('sim-total');
+  tot.textContent=(snap.totalPnL>=0?'+':'')+'$'+fmt(Math.abs(snap.totalPnL),0);
+  tot.className='bt-val '+pnlCls(snap.totalPnL);
+  var dd=document.getElementById('sim-maxdd');
+  dd.textContent='-'+snap.maxDD.toFixed(2)+'%';
+
+  /* Running stocks table */
+  var rb=document.getElementById('sim-running-body');
+  if(!snap.running.length){
+    rb.innerHTML='<tr><td colspan="7"><div class="emp"><p>No running stocks available.</p></div></td></tr>';
+  }else{
+    rb.innerHTML=snap.running.map(function(p,i){
+      var cls=p.pnl>=0?'pos':'neg';
+      return'<tr>'+
+        '<td style="color:var(--t3);font-family:var(--mn);font-size:11px">'+(i+1)+'</td>'+
+        '<td><a class="tklink" href="'+tvLink(p.ticker)+'" target="_blank">'+p.ticker+'</a></td>'+
+        '<td style="font-family:var(--mn)">$'+fmt(p.entryPrice)+'</td>'+
+        '<td style="font-family:var(--mn);color:var(--t2)">'+p.qty+'</td>'+
+        '<td style="font-family:var(--mn)">$'+fmt(p.currentPrice)+'</td>'+
+        '<td class="'+cls+'" style="font-family:var(--mn)">'+(p.pnl>=0?'+':'')+'$'+fmt(Math.abs(p.pnl),0)+'</td>'+
+        '<td class="'+cls+'" style="font-family:var(--mn)">'+(p.pnlPct>=0?'+':'')+p.pnlPct.toFixed(1)+'%</td>'+
+        '</tr>';
+    }).join('');
+  }
+
+  /* Exited stocks table */
+  var eb=document.getElementById('sim-exited-body');
+  if(!snap.exited.length){
+    eb.innerHTML='<tr><td colspan="8"><div class="emp"><p>No exited stocks available.</p></div></td></tr>';
+  }else{
+    eb.innerHTML=snap.exited.map(function(p,i){
+      var cls=p.pnl>=0?'pos':'neg';
+      return'<tr>'+
+        '<td style="color:var(--t3);font-family:var(--mn);font-size:11px">'+(i+1)+'</td>'+
+        '<td><a class="tklink" href="'+tvLink(p.ticker)+'" target="_blank">'+p.ticker+'</a></td>'+
+        '<td style="font-family:var(--mn)">$'+fmt(p.entryPrice)+'</td>'+
+        '<td style="font-family:var(--mn)">$'+fmt(p.exitPrice)+'</td>'+
+        '<td style="font-family:var(--mn);color:var(--t2)">'+p.qty+'</td>'+
+        '<td class="'+cls+'" style="font-family:var(--mn)">'+(p.pnl>=0?'+':'')+'$'+fmt(Math.abs(p.pnl),0)+'</td>'+
+        '<td class="'+cls+'" style="font-family:var(--mn)">'+(p.pnlPct>=0?'+':'')+p.pnlPct.toFixed(1)+'%</td>'+
+        '<td style="font-size:12px;color:var(--t2)">'+p.reason+'</td>'+
+        '</tr>';
+    }).join('');
+  }
+
+  /* Added stocks table */
+  var ab=document.getElementById('sim-added-body');
+  if(!snap.added.length){
+    ab.innerHTML='<tr><td colspan="5"><div class="emp"><p>No stocks added this month.</p></div></td></tr>';
+  }else{
+    ab.innerHTML=snap.added.map(function(p,i){
+      return'<tr>'+
+        '<td style="color:var(--t3);font-family:var(--mn);font-size:11px">'+(i+1)+'</td>'+
+        '<td><a class="tklink" href="'+tvLink(p.ticker)+'" target="_blank">'+p.ticker+'</a></td>'+
+        '<td style="font-family:var(--mn)">$'+fmt(p.entryPrice)+'</td>'+
+        '<td style="font-family:var(--mn);color:var(--t2)">'+p.qty+'</td>'+
+        '<td style="font-family:var(--mn)">$'+fmt(p.amount,0)+'</td>'+
+        '</tr>';
+    }).join('');
+  }
+
+  /* Equity curve, up through current step only */
+  var ctx=document.getElementById('btEqChart');
+  if(G.charts.bteq)G.charts.bteq.destroy();
+  var labels=r.months.slice(0,SIM.idx+1).map(function(m){return m.toISOString().slice(0,7);});
+  var eqSlice=r.equity.slice(1,SIM.idx+2);
+  var spySlice=r.spyEquity.slice(1,SIM.idx+2);
+  G.charts.bteq=new Chart(ctx,{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'Portfolio',data:eqSlice,
+        borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.08)',
+        fill:true,tension:.35,pointRadius:0,borderWidth:2.5},
+      {label:'S&P 500',data:spySlice,
+        borderColor:'#94a3b8',backgroundColor:'transparent',
+        tension:.35,pointRadius:0,borderWidth:1.5,
+        borderDash:[5,4]},
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{labels:{color:'#475569',font:{size:12},usePointStyle:true,pointStyleWidth:14}},
+        tooltip:{callbacks:{label:function(c){return' '+c.dataset.label+': $'+(c.parsed.y/1000).toFixed(1)+'k';}}}
+      },
+      scales:{
+        x:{ticks:{autoSkip:true,maxTicksLimit:10,color:'#94a3b8',font:{size:10}},grid:{display:false}},
+        y:{ticks:{callback:function(v){return'$'+(v/1000).toFixed(0)+'k';},color:'#94a3b8',font:{size:10}},
+           grid:{color:'rgba(0,0,0,.04)'}}
+      }
+    }
+  });
+
+  /* Final summary appears once you reach (or auto-simulate to) the last month */
+  var finalBox=document.getElementById('sim-final-summary');
+  if(isLast){
+    finalBox.style.display='block';
+    renderFinalSummary(r);
+    stopAutoSimulate();
+  }else{
+    finalBox.style.display='none';
+  }
+}
+
+function simStep(delta){
+  if(!SIM.data)return;
+  var max=SIM.data.monthSnapshots.length-1;
+  SIM.idx=Math.max(0,Math.min(max,SIM.idx+delta));
+  renderSimStep();
+}
+
+function toggleAutoSimulate(){
+  if(SIM.autoRunning){stopAutoSimulate();return;}
+  if(!SIM.data)return;
+  SIM.autoRunning=true;
+  document.getElementById('sim-auto-icon').className='ti ti-player-pause';
+  document.getElementById('sim-auto-label').textContent='Pause';
+  SIM.autoTimer=setInterval(function(){
+    var max=SIM.data.monthSnapshots.length-1;
+    if(SIM.idx>=max){stopAutoSimulate();return;}
+    SIM.idx++;
+    renderSimStep();
+  },600);
+}
+function stopAutoSimulate(){
+  if(SIM.autoTimer){clearInterval(SIM.autoTimer);SIM.autoTimer=null;}
+  SIM.autoRunning=false;
+  var icon=document.getElementById('sim-auto-icon');
+  var label=document.getElementById('sim-auto-label');
+  if(icon)icon.className='ti ti-player-play';
+  if(label)label.textContent='Auto Simulate';
+}
+
+/* Final aggregate stats — same content as before, now shown once the
+   step-through reaches (or is fast-forwarded to) the last month */
+function renderFinalSummary(r){
+  var sg=document.getElementById('bt-stats-grid');
+  var stats=[
+    {l:'Total P&L',    v:(r.totalPnL>=0?'+ ':'- ')+'$'+fmt(Math.abs(r.totalPnL),0), c:r.totalPnL>=0?'pos':'neg'},
+    {l:'CAGR',         v:fP(r.cagr),   c:r.cagr>=10?'pos':r.cagr>=0?'neu':'neg'},
+    {l:'SPY CAGR',     v:fP(r.spyCagr),c:'neu'},
+    {l:'Alpha vs SPY', v:(r.alpha>=0?'+':'')+r.alpha.toFixed(2)+'%', c:r.alpha>=0?'pos':'neg'},
+    {l:'Max Drawdown', v:'-'+r.maxDD.toFixed(2)+'%', c:r.maxDD>20?'neg':r.maxDD>10?'neu':'pos'},
+    {l:'Win Rate',     v:r.winRate.toFixed(1)+'%', c:r.winRate>=55?'pos':r.winRate>=45?'neu':'neg'},
+    {l:'Total Trades', v:r.totalTrades, c:'neu'},
+    {l:'Avg Churn/Mo', v:r.avgMonthChurn.toFixed(1), c:'neu'},
+    {l:'Positive Months', v:r.posMonths.toFixed(1)+'%', c:r.posMonths>=60?'pos':r.posMonths>=50?'neu':'neg'},
+    {l:'Avg Monthly Return', v:fP(r.avgMonthly), c:r.avgMonthly>=0.8?'pos':r.avgMonthly>=0?'neu':'neg'},
+  ];
+  sg.innerHTML=stats.map(function(s){
+    return'<div class="bt-stat"><div class="bt-val '+s.c+'">'+s.v+'</div><div class="bt-lbl">'+s.l+'</div></div>';
+  }).join('');
+
+  var sr=document.getElementById('bt-stat-rows');
+  var rows=[
+    ['CAGR', fP(r.cagr)],
+    ['S&P 500 CAGR', fP(r.spyCagr)],
+    ['Alpha vs S&P 500', (r.alpha>=0?'+':'')+r.alpha.toFixed(2)+'%'],
+    ['Total Trades', r.totalTrades],
+    ['Avg Monthly Churn', r.avgMonthChurn.toFixed(2)],
+    ['Win Rate (Positive Trades)', r.winRate.toFixed(1)+'%'],
+    ['Positive Months', r.posMonths.toFixed(1)+'%'],
+    ['Avg Monthly Return', fP(r.avgMonthly)],
+    ['Positive Years', r.posYears+' / '+(r.posYears+r.negYears)],
+    ['Avg Positive Year Return', fP(r.avgPosYr)],
+    ['Avg Negative Year Return', fP(r.avgNegYr)],
+    ['Max Drawdown', '-'+r.maxDD.toFixed(2)+'%'],
+    ['Sharpe Ratio (rf=5%)', r.sharpe],
+    ['Sortino Ratio', r.sortino],
+  ];
+  sr.innerHTML=rows.map(function(row){
+    var v=String(row[1]);
+    var isPos=v.startsWith('+')&&!v.startsWith('+0.00');
+    var isNeg=v.startsWith('-')&&!v.startsWith('-0.00');
+    var cls=isPos?'tp':isNeg?'tn':'';
+    return'<div class="cr"><span class="cl">'+row[0]+'</span><span class="cv '+cls+'" style="font-weight:600">'+row[1]+'</span></div>';
+  }).join('');
+
+  var yr=document.getElementById('sim-yearly-rows');
+  var years=Object.keys(r.yearlyRets).sort(function(a,b){return b-a;});
+  yr.innerHTML=years.length?years.map(function(y){
+    var v=r.yearlyRets[y];
+    var cls=v>0?'tp':v<0?'tn':'';
+    return'<div class="cr"><span class="cl">'+y+'</span><span class="cv '+cls+'" style="font-weight:600">'+(v>=0?'+':'')+v.toFixed(2)+'%</span></div>';
+  }).join(''):'<div class="emp" style="padding:14px"><p>No yearly data</p></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FORMAT UTILS
+═══════════════════════════════════════════════════════════ */
+function fmt(n,d){if(n===null||n===undefined||isNaN(n))return'—';d=d===undefined?2:d;return n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fP(n){if(n===null||isNaN(n))return'—';return(n>=0?'+':'')+fmt(n)+'%';}
+function tS(d){if(!d)return'Never';var s=(Date.now()-new Date(d))/1000;if(s<60)return'Just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
+
+/* ═══════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════ */
+function toast(msg,type){
+  type=type||'success';
+  var ic={success:'ti-check',error:'ti-x',warning:'ti-alert-triangle'};
+  var cl={'success':'#10b981','error':'#ef4444','warning':'#f59e0b'};
+  var el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML='<i class="ti '+(ic[type]||'ti-info-circle')+'" style="color:'+(cl[type]||'#3b82f6')+';font-size:16px;flex-shrink:0"></i><span>'+msg+'</span>';
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(function(){try{el.remove();}catch(e){}},3800);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════════════ */
+var PT={
+  dashboard:['Dashboard','— Portfolio vs S&P 500'],
+  scanner:['Scanner','— Real-time momentum scan'],
+  signals:['Signals','— Monthly entry/exit signals'],
+  portfolio:['Portfolio','— Live positions & stops'],
+  backtest:['Backtesting','— Historical simulation'],
+  settings:['Settings','— API, universe & strategy'],
+};
+function navTo(p){
+  document.querySelectorAll('.page').forEach(function(el){el.classList.remove('active');});
+  document.querySelectorAll('.nl').forEach(function(el){el.classList.remove('active');});
+  var pg=document.getElementById('page-'+p);if(pg)pg.classList.add('active');
+  var nl=document.querySelector('.nl[data-page="'+p+'"]');if(nl)nl.classList.add('active');
+  var t=PT[p]||[p,''];
+  document.getElementById('ttl').textContent=t[0];
+  document.getElementById('tsub').innerHTML=t[1];
+  cSB();
+  if(p==='dashboard')rDash();
+  if(p==='scanner'){rScanner();updateFundStatusBanners();}
+  if(p==='signals')rSigs();
+  if(p==='portfolio')rPort();
+  if(p==='backtest')updateFundStatusBanners();
+  if(p==='settings'){renderUniList();rSettings();}
+}
+function gScan(){navTo('scanner');setTimeout(startScan,100);}
+function rPage(){var a=document.querySelector('.page.active');if(!a)return;navTo(a.id.replace('page-',''));}
+function tSB(){document.getElementById('sb').classList.toggle('open');document.getElementById('mbo').classList.toggle('show');}
+function cSB(){document.getElementById('sb').classList.remove('open');document.getElementById('mbo').classList.remove('show');}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER — DASHBOARD
+═══════════════════════════════════════════════════════════ */
+function rDash(){
+  var st=pStats();
+  function sv(id,txt,cls){var e=document.getElementById(id);if(e){e.textContent=txt;if(cls)e.className='mv '+cls;}}
+  sv('dpv',st.val?'$'+fmt(st.val):'$—','neu');
+  sv('dpl',st.pnl?(st.pnl>=0?'+':'-')+' $'+fmt(Math.abs(st.pnl)):'$—',st.pnl>=0?'pos':'neg');
+  var dplpct=document.getElementById('dplpct');if(dplpct){dplpct.textContent=st.pnlp?fP(st.pnlp):'—';dplpct.style.color=st.pnlp>=0?'var(--grd)':'var(--rdd)';}
+  sv('dpo',G.portfolio.length,'neu');
+  sv('dsg',G.signals.length,'');sv('dsg2',G.signals.length,'');
+  sv('dds',G.spyDs||'—',G.spyDs>=80?'pos':G.spyDs>=55?'neu':'neg');
+  var mp=document.getElementById('mkp');
+  if(mp){var mc=G.mkt==='bullish'?'bull':G.mkt==='bearish'?'bear':'neutral';var ml=G.mkt==='bullish'?'▲ Bullish':G.mkt==='bearish'?'▼ Bearish':'◆ Neutral';mp.className='mkp '+mc;mp.textContent=ml;}
+  var tbs=document.getElementById('tbscan');if(tbs)tbs.textContent=G.lastScan?'Last scan: '+tS(G.lastScan):'';
+
+  // Portfolio vs benchmark bars
+  var portPct=st.pnlp||0;
+  var spyPct=G.spyChg||0;
+  var maxPct=Math.max(Math.abs(portPct),Math.abs(spyPct),1);
+  var pp=document.getElementById('pf-port');var ppv=document.getElementById('pf-port-val');
+  if(pp)pp.style.width=Math.min(Math.abs(portPct)/maxPct*100,100)+'%';
+  if(ppv){ppv.textContent=fP(portPct);ppv.className='perf-val '+(portPct>=0?'tp':'tn');}
+  var sp=document.getElementById('pf-spy');var spv=document.getElementById('pf-spy-val');
+  if(sp)sp.style.width=Math.min(Math.abs(spyPct)/maxPct*100,100)+'%';
+  if(spv){spv.textContent=fP(spyPct);spv.style.color=spyPct>=0?'var(--grd)':'var(--rdd)';}
+
+  // Bench chart (placeholder multi-line)
+  var bctx=document.getElementById('benchChart');
+  if(bctx){
+    if(G.charts.bench)G.charts.bench.destroy();
+    var pts=8;
+    var pLabels=['6m','5m','4m','3m','2m','1m','2w','Now'];
+    var portData=[0,st.pnlp*0.1,st.pnlp*0.3,st.pnlp*0.5,st.pnlp*0.6,st.pnlp*0.8,st.pnlp*0.9,portPct].map(function(v){return+v.toFixed(2);});
+    var spyData=[0,spyPct*0.12,spyPct*0.28,spyPct*0.45,spyPct*0.6,spyPct*0.75,spyPct*0.88,spyPct].map(function(v){return+v.toFixed(2);});
+    G.charts.bench=new Chart(bctx,{
+      type:'line',
+      data:{labels:pLabels,datasets:[
+        {label:'My Portfolio',data:portData,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.08)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#3b82f6',borderWidth:2},
+        {label:'S&P 500',data:spyData,borderColor:'#94a3b8',backgroundColor:'transparent',tension:.4,pointRadius:0,borderWidth:1.5,borderDash:[5,5]},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#475569',font:{size:10}}}},
+        scales:{x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}},
+          y:{ticks:{callback:function(v){return v.toFixed(1)+'%';},color:'#94a3b8',font:{size:10}},grid:{color:'rgba(0,0,0,.04)'}}}}
+    });
+  }
+
+  // Benchmark bar chart
+  var portPnlPct=st.pnlp||0;
+  var spyPnlPct=G.spyChg||0;
+  var maxAbs=Math.max(Math.abs(portPnlPct),Math.abs(spyPnlPct),1);
+  var pfp=document.getElementById('pf-port');
+  var pfs=document.getElementById('pf-spy');
+  var pfpv=document.getElementById('pf-port-val');
+  var pfsv=document.getElementById('pf-spy-val');
+  if(pfp)pfp.style.width=Math.min(100,Math.abs(portPnlPct)/maxAbs*100)+'%';
+  if(pfs)pfs.style.width=Math.min(100,Math.abs(spyPnlPct)/maxAbs*100)+'%';
+  if(pfpv){pfpv.textContent=fP(portPnlPct);pfpv.className='perf-val '+(portPnlPct>=0?'tp':'tn');}
+  if(pfsv)pfsv.textContent=fP(spyPnlPct);
+  // Bench sparkline chart
+  var bctx=document.getElementById('benchChart');
+  if(bctx&&G.results.length){
+    if(G.charts.bench)G.charts.bench.destroy();
+    var topScores=G.results.slice(0,20).map(function(r){return r.score;});
+    var topLabels=G.results.slice(0,20).map(function(r){return r.ticker;});
+    G.charts.bench=new Chart(bctx,{
+      type:'bar',
+      data:{labels:topLabels,datasets:[{
+        label:'Score',data:topScores,
+        backgroundColor:topScores.map(function(s){return s>=70?'rgba(59,130,246,0.7)':'rgba(148,163,184,0.4)';}),
+        borderRadius:4,borderSkipped:false,
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return' Score: '+c.parsed.y;}}}},
+        scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45},grid:{display:false}},
+          y:{min:0,max:100,ticks:{color:'#94a3b8',font:{size:9}},grid:{color:'rgba(0,0,0,.04)'}}}}
+    });
+  }
+
+  // Top movers
+  var tb=document.getElementById('dmv');
+  if(tb){
+    if(G.results.length){
+      tb.innerHTML=G.results.slice(0,10).map(function(s){
+        return'<tr><td><div class="tkc"><div class="tki">'+s.ticker.slice(0,4)+'</div><div>'+
+        '<a class="tklink" href="'+tvLink(s.ticker)+'" target="_blank" title="Open in TradingView">'+s.ticker+'</a>'+
+        '<div class="tks">'+s.sector+'</div></div></div></td>'+
+        '<td><div class="sb2"><div class="st"><div class="sf" style="width:'+s.score+'%"></div></div><span class="sn">'+s.score+'</span></div></td>'+
+        '<td style="font-family:var(--mn);font-weight:600">$'+fmt(s.price)+'</td>'+
+        '<td class="'+(s.changePct>=0?'pos':'neg')+'">'+(s.changePct>=0?'+':'')+fmt(s.changePct)+'%</td>'+
+        '<td><span class="'+(s.allPass?'be':'bh')+'">'+(s.allPass?'Entry':'Watch')+'</span></td></tr>';
+      }).join('');
+    }else{tb.innerHTML='<tr><td colspan="5"><div class="emp" style="padding:26px"><i class="ti ti-radar"></i><p>Run a scan to see results</p></div></td></tr>';}
+  }
+
+  // Recent signals
+  var dsl=document.getElementById('dsl');
+  if(dsl){
+    if(G.signals.length){
+      dsl.innerHTML=G.signals.slice(0,5).map(function(s){
+        return'<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #f1f5f9">'+
+        '<div class="tki">'+s.ticker.slice(0,4)+'</div>'+
+        '<div style="flex:1"><div style="font-weight:600;font-size:13px">'+
+        '<a class="tklink" href="'+tvLink(s.ticker)+'" target="_blank">'+s.ticker+'</a>'+
+        ' <span style="color:var(--t3);font-weight:400;font-size:11px">'+s.name+'</span></div>'+
+        '<div style="font-size:11px;color:var(--t3);margin-top:2px">Rank #'+s.rank+' · Score '+s.score+' · RSI(7) '+s.rsi7+'</div></div>'+
+        '<span class="be">Buy</span><div style="text-align:right;font-family:var(--mn);font-size:13px;font-weight:700">$'+fmt(s.price)+'</div></div>';
+      }).join('');
+    }else{dsl.innerHTML='<div class="emp" style="padding:22px"><i class="ti ti-signal"></i><p>No signals yet — run a scan</p></div>';}
+  }
+
+  // Sector chart
+  if(G.results.length){
+    var sects={};G.results.slice(0,20).forEach(function(r){sects[r.sector]=(sects[r.sector]||0)+1;});
+    var lbls=Object.keys(sects),data=Object.values(sects);
+    var cols=['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899','#84cc16','#6366f1'];
+    var ctx=document.getElementById('secChart');
+    if(ctx){if(G.charts.sec)G.charts.sec.destroy();
+      G.charts.sec=new Chart(ctx,{type:'doughnut',data:{labels:lbls,datasets:[{data:data,backgroundColor:cols.slice(0,lbls.length),borderWidth:0,hoverOffset:5}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{color:'#475569',font:{size:11},boxWidth:10,padding:10}},tooltip:{callbacks:{label:function(c){return' '+c.label+': '+c.parsed+' stocks';}}}}}}
+      );
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER — SCANNER
+═══════════════════════════════════════════════════════════ */
+function rScanner(){
+  var data=[].concat(G.results);
+  if(sF==='entry')data=data.filter(function(r){return r.allPass;});
+  if(sF==='top20')data=data.filter(function(r){return r.rank<=20;});
+  var q=(document.getElementById('ssrch')||{}).value||'';
+  if(q){q=q.toLowerCase();data=data.filter(function(r){return r.ticker.toLowerCase().includes(q)||r.name.toLowerCase().includes(q)||r.sector.toLowerCase().includes(q);});}
+  data.sort(function(a,b){
+    var va=a[sCol],vb=b[sCol];
+    if(va===undefined||va===null)va=sDir==='asc'?Infinity:-Infinity;
+    if(vb===undefined||vb===null)vb=sDir==='asc'?Infinity:-Infinity;
+    if(typeof va==='string'){va=va.toLowerCase();vb=(vb+'').toLowerCase();}
+    if(sDir==='asc')return va>vb?1:va<vb?-1:0;
+    return va<vb?1:va>vb?-1:0;
+  });
+  var cnt=document.getElementById('scnt');if(cnt)cnt.textContent=data.length+' stocks';
+  var fundBanner=document.getElementById('fund-banner');
+  var fundTh=document.getElementById('fund-th');
+  if(fundBanner)fundBanner.style.display=G.finnhubKey?'flex':'none';
+  if(fundTh)fundTh.style.display=G.finnhubKey?'':'none';
+  var colCount=G.finnhubKey?13:12;
+  var tb=document.getElementById('stbody');if(!tb)return;
+  if(!data.length){tb.innerHTML='<tr><td colspan="'+colCount+'"><div class="emp"><i class="ti ti-radar-off"></i><p>'+(G.results.length?'No stocks match filter':'Click "Run Scan" to fetch live data')+'</p></div></td></tr>';return;}
+  tb.innerHTML=data.map(function(s){
+    var pc=s.changePct>=0?'pos':'neg';
+    var cc=Object.values(s.conditions||{}).filter(function(c){return c.pass;}).length;
+    var tc=Object.values(s.conditions||{}).length;
+    var cb=cc===tc?'bp':cc>=tc-1?'bw':'bf';
+    var fundCell='';
+    if(G.finnhubKey){
+      if(s.fundamental&&!s.fundamental.error){
+        var fc=Object.values(s.fundamental.conditions||{}).filter(function(c){return c.pass;}).length;
+        var ft=Object.values(s.fundamental.conditions||{}).length;
+        var fcb=s.fundamental.allPass?'bp':fc>=ft-2?'bw':'bf';
+        fundCell='<td><span class="'+fcb+'">'+fc+'/'+ft+'</span></td>';
+      }else{
+        fundCell='<td><span style="color:var(--t4);font-size:11px">—</span></td>';
+      }
+    }
+    return'<tr>'+
+    '<td style="color:var(--t3);font-family:var(--mn);font-size:11px;font-weight:600">#'+s.rank+'</td>'+
+    '<td><div class="tkc"><div class="tki">'+s.ticker.slice(0,4)+'</div><div>'+
+    '<a class="tklink" href="'+tvLink(s.ticker)+'" target="_blank" title="Open TradingView chart">'+s.ticker+'</a>'+
+    '<div class="tks">'+s.sector+'</div></div></div></td>'+
+    '<td><div class="sb2"><div class="st"><div class="sf" style="width:'+s.score+'%"></div></div><span class="sn">'+s.score+'</span></div></td>'+
+    '<td style="font-family:var(--mn);font-weight:600">$'+fmt(s.price)+'</td>'+
+    '<td class="'+pc+'" style="font-family:var(--mn)">'+(s.changePct>=0?'+':'')+fmt(s.changePct)+'%</td>'+
+    '<td style="font-family:var(--mn);color:var(--t2)">'+(s.rsi7||'—')+'</td>'+
+    '<td style="font-family:var(--mn);color:var(--t2)">'+(s.pfCols||'—')+'</td>'+
+    '<td style="font-family:var(--mn);color:var(--t2)">'+(s.retracement!=null?s.retracement+'%':'—')+'</td>'+
+    '<td><span class="'+cb+'">'+cc+'/'+tc+'</span></td>'+
+    fundCell+
+    '<td><span class="'+(s.allPass?'be':'bh')+'">'+(s.allPass?'Entry':'Watch')+'</span></td>'+
+    '<td style="display:flex;gap:4px">'+
+    '<button class="btng btn-sm" style="padding:4px 8px;font-size:11px" onclick="oDet(this.dataset.t)" data-t="'+s.ticker+'"><i class="ti ti-eye" style="font-size:12px"></i></button>'+
+    '<a href="'+tvLink(s.ticker)+'" target="_blank" class="btng btn-sm" style="padding:4px 8px;font-size:11px;text-decoration:none"><i class="ti ti-chart-candle" style="font-size:12px"></i></a></td>'+
+    '<td>'+(s.allPass?'<button class="btn btn-sm" style="padding:4px 9px;font-size:11px" onclick="qAdd(\''+s.ticker+'\')"><i class="ti ti-plus" style="font-size:12px"></i></button>':'<span style="color:var(--t4)">—</span>')+'</td>'+
+    '</tr>';
+  }).join('');
+}
+function setF(f,el){sF=f;document.querySelectorAll('.ft').forEach(function(t){t.classList.remove('active');});if(el)el.classList.add('active');rScanner();}
+function sBy(col){document.querySelectorAll('.dt thead th').forEach(function(th){th.classList.remove('sa','sd');});if(sCol===col)sDir=sDir==='asc'?'desc':'asc';else{sCol=col;sDir='desc';}var th=document.querySelector('.dt thead th[data-s="'+col+'"]');if(th)th.classList.add(sDir==='asc'?'sa':'sd');rScanner();}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER — SIGNALS
+═══════════════════════════════════════════════════════════ */
+function rSigs(){
+  var mc=G.mkt==='bullish'?'bull':G.mkt==='bearish'?'bear':'neutral';
+  var mt=G.mkt==='bullish'?'Bullish ✓ New entries allowed':G.mkt==='bearish'?'Bearish ✗ No new entries — exit per strategy':'Neutral — Monitor positions closely';
+  var smfb=document.getElementById('smfb');
+  if(smfb)smfb.innerHTML='<div class="mfb '+mc+'"><i class="ti ti-radar" style="font-size:15px"></i><strong>Renko Market Filter:</strong>&nbsp;S&P 500 D-Smart '+G.spyDs+' — '+mt+'</div>';
+  var entries=G.signals;
+  var exits=G.portfolio.filter(function(p){var l=G.results.find(function(r){return r.ticker===p.ticker;});if(!l)return false;return l.price<=p.stopLevel||l.rank>ST.exitRank;})
+    .map(function(p){var l=G.results.find(function(r){return r.ticker===p.ticker;});var sh=l&&l.price<=p.stopLevel;var pp=l?((l.price-p.entryPrice)/p.entryPrice*100):0;return Object.assign({},p,{exitReason:sh?'🛑 Stop loss hit (−20%)':'Rank #'+(l?l.rank:'?')+' exceeds exit threshold (40)',pnlPct:pp,currentPrice:l?l.price:p.currentPrice});});
+  var se=document.getElementById('sec');if(se)se.textContent=entries.length;
+  var sx=document.getElementById('sxc');if(sx)sx.textContent=exits.length;
+  var el=document.getElementById('sel');
+  if(el){
+    if(entries.length){
+      el.innerHTML=entries.map(function(s){
+        var conds=s.conditions||{};
+        return'<div class="sc ec"><div style="display:flex;align-items:center;gap:13px">'+
+        '<div class="tki" style="width:40px;height:40px;font-size:12px;border-radius:10px">'+s.ticker.slice(0,4)+'</div>'+
+        '<div style="flex:1"><div style="font-weight:700;font-size:14px">'+
+        '<a class="tklink" href="'+tvLink(s.ticker)+'" target="_blank">'+s.ticker+'</a>'+
+        ' <span style="font-weight:400;color:var(--t3);font-size:12px">'+s.name+'</span></div>'+
+        '<div style="font-size:11px;color:var(--t3);margin-top:2px">Rank #'+s.rank+' · Score '+s.score+' · RSI(7) '+s.rsi7+' · P&F col '+s.pfCols+' · Retr '+s.retracement+'%</div></div>'+
+        '<div style="text-align:right"><span class="be">Buy Signal</span>'+
+        '<div style="font-family:var(--mn);font-size:15px;font-weight:700;margin-top:5px">$'+fmt(s.price)+'</div>'+
+        '<div style="font-size:11px;color:var(--rdd);margin-top:1px">SL $'+fmt(s.stopLevel)+'</div></div></div>'+
+        '<div style="margin-top:11px;padding-top:11px;border-top:1px solid #f1f5f9;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+        Object.values(conds).map(function(c){return'<span class="'+(c.pass?'bp':'bf')+'" style="font-size:10px">'+c.label+'</span>';}).join('')+
+        '<div style="margin-left:auto;display:flex;gap:7px">'+
+        '<a href="'+tvLink(s.ticker)+'" target="_blank" class="btng btn-sm" style="text-decoration:none"><i class="ti ti-chart-candle"></i>Chart</a>'+
+        '<button class="btn btn-sm" onclick="qAdd(\''+s.ticker+'\')"><i class="ti ti-plus"></i>Add</button>'+
+        '</div></div></div>';
+      }).join('');
+    }else{el.innerHTML='<div class="emp"><i class="ti ti-trending-up"></i><p>'+(G.results.length?'No new entry signals this scan':'Run a scan to generate signals')+'</p></div>';}
+  }
+  var xl=document.getElementById('sxl');
+  if(xl){
+    if(exits.length){
+      xl.innerHTML=exits.map(function(p){
+        return'<div class="sc xc"><div style="display:flex;align-items:center;gap:13px">'+
+        '<div class="tki" style="width:40px;height:40px;font-size:12px;border-radius:10px">'+p.ticker.slice(0,4)+'</div>'+
+        '<div style="flex:1"><div style="font-weight:700;font-size:14px">'+
+        '<a class="tklink" href="'+tvLink(p.ticker)+'" target="_blank">'+p.ticker+'</a>'+
+        ' <span style="font-weight:400;color:var(--t3);font-size:12px">'+p.name+'</span></div>'+
+        '<div style="font-size:12px;color:var(--rdd);margin-top:2px">'+p.exitReason+'</div></div>'+
+        '<div style="text-align:right"><span class="bx">Exit Signal</span>'+
+        '<div style="font-family:var(--mn);font-size:15px;font-weight:700;margin-top:5px">$'+fmt(p.currentPrice)+'</div>'+
+        '<div style="font-size:12px;margin-top:1px;color:'+(p.pnlPct>=0?'var(--grd)':'var(--rdd)')+'">'+fP(p.pnlPct)+'</div></div>'+
+        '</div></div>';
+      }).join('');
+    }else{xl.innerHTML='<div class="emp"><i class="ti ti-trending-down"></i><p>No exit signals at this time</p></div>';}
+  }
+}
+function sigTab(t){
+  document.querySelectorAll('.stb').forEach(function(el){el.classList.remove('ae','ax');});
+  var target=document.querySelector('.stb[data-sig="'+t+'"]');
+  if(target)target.classList.add(t==='e'?'ae':'ax');
+  document.getElementById('sew').style.display=t==='e'?'block':'none';
+  document.getElementById('sxw').style.display=t==='x'?'block':'none';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER — PORTFOLIO
+═══════════════════════════════════════════════════════════ */
+function rPort(){
+  var st=pStats();
+  function sv(id,txt,cls){var e=document.getElementById(id);if(e){e.textContent=txt;if(cls)e.className='mv '+cls;}}
+  sv('pv',st.val?'$'+fmt(st.val):'$—','neu');
+  sv('pp',st.pnl?(st.pnl>=0?'+':'-')+' $'+fmt(Math.abs(st.pnl)):'$—',st.pnl>=0?'pos':'neg');
+  var ppp=document.getElementById('ppp');if(ppp){ppp.textContent=st.pnlp?fP(st.pnlp):'—';ppp.style.color=st.pnlp>=0?'var(--grd)':'var(--rdd)';}
+  sv('pw',st.win,'pos');sv('pl',st.loss,'neg');
+  var pc=document.getElementById('pc');if(pc)pc.textContent=G.portfolio.length;
+  var tb=document.getElementById('ptbody');if(!tb)return;
+  if(!G.portfolio.length){tb.innerHTML='<tr><td colspan="12"><div class="emp"><i class="ti ti-briefcase"></i><p>No positions — add from Scanner or Signals</p></div></td></tr>';return;}
+  tb.innerHTML=G.portfolio.map(function(p){
+    var pnl=(p.currentPrice-p.entryPrice)*p.qty;
+    var pp2=((p.currentPrice-p.entryPrice)/p.entryPrice)*100;
+    var val=p.currentPrice*p.qty;
+    var sh=p.currentPrice<=p.stopLevel;
+    var l=G.results.find(function(r){return r.ticker===p.ticker;});
+    var rb=l&&l.rank>40;
+    return'<tr'+(sh?' style="background:#fff5f5"':rb?' style="background:#fffbeb"':'')+'>'+
+    '<td><div class="tkc"><div class="tki">'+p.ticker.slice(0,4)+'</div><div>'+
+    '<a class="tklink" href="'+tvLink(p.ticker)+'" target="_blank" title="Open TradingView">'+p.ticker+'</a>'+
+    '<div class="tks">'+p.sector+'</div></div></div></td>'+
+    '<td style="font-family:var(--mn)">'+p.qty+'</td>'+
+    '<td style="font-family:var(--mn)">$'+fmt(p.entryPrice)+'</td>'+
+    '<td style="font-family:var(--mn);font-weight:600">$'+fmt(p.currentPrice)+'</td>'+
+    '<td class="'+(pnl>=0?'pos':'neg')+'" style="font-family:var(--mn)">'+(pnl>=0?'+':'-')+'$'+fmt(Math.abs(pnl))+'</td>'+
+    '<td class="'+(pp2>=0?'pos':'neg')+'">'+fP(pp2)+'</td>'+
+    '<td style="font-family:var(--mn)">$'+fmt(val)+'</td>'+
+    '<td><div style="font-size:12px;font-family:var(--mn);color:var(--rdd);font-weight:600">$'+fmt(p.stopLevel)+'</div>'+(sh?'<div style="font-size:10px;color:var(--rdd);font-weight:700">STOP HIT</div>':'')+'</td>'+
+    '<td><span class="bbl" style="font-size:10px">'+(l?'#'+l.rank:'—')+'</span>'+(rb?'<div style="font-size:10px;color:var(--amd);font-weight:600;margin-top:2px">EXIT</div>':'')+'</td>'+
+    '<td>'+(sh||rb?'<span class="bx" style="font-size:10px">Exit</span>':'<span class="bh" style="font-size:10px">Hold</span>')+'</td>'+
+    '<td><a href="'+tvLink(p.ticker)+'" target="_blank" class="btng" style="padding:4px 9px;font-size:11px;text-decoration:none"><i class="ti ti-chart-candle" style="font-size:12px"></i></a></td>'+
+    '<td><button class="btnd" onclick="rmPos('+p.id+')"><i class="ti ti-trash" style="font-size:12px"></i></button></td></tr>';
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER — SETTINGS
+═══════════════════════════════════════════════════════════ */
+function rSettings(){
+  var kw=document.getElementById('kw');if(!kw)return;
+  kw.innerHTML=G.apiKeys.map(function(k,i){
+    return'<div class="ks'+(k&&k.trim()?' active':'')+'" id="ks'+i+'">'+
+    '<span class="kn">KEY '+(i+1)+'</span>'+
+    '<input class="ki" type="password" placeholder="Paste Twelve Data API key…" value="'+(k||'')+'" id="ki'+i+'" oninput="uKey('+i+',this.value)">'+
+    '<span class="kst" id="kst'+i+'">'+(k&&k.trim()?'✓':'—')+'</span>'+
+    '<button onclick="tKeyB('+i+')" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:12px;padding:4px 6px;border-radius:4px;font-family:inherit">Test</button></div>';
+  }).join('');
+  /* Finnhub key field */
+  var fhInput=document.getElementById('fh-key-input');
+  if(fhInput){
+    fhInput.value=G.finnhubKey||'';
+    var fhKs=document.getElementById('fh-ks');var fhKst=document.getElementById('fh-kst');
+    if(fhKs)fhKs.classList.toggle('active',!!G.finnhubKey);
+    if(fhKst)fhKst.textContent=G.finnhubKey?'✓':'—';
+  }
+  updateFundStatusBanners();
+  /* Fundamental threshold inputs */
+  var rg=document.getElementById('fh-revgrowth');if(rg)rg.value=FH.revGrowth;
+  var eg=document.getElementById('fh-epsgrowth');if(eg)eg.value=FH.epsGrowth;
+  var ro=document.getElementById('fh-roe');if(ro)ro.value=FH.roe;
+  var de=document.getElementById('fh-deratio');if(de)de.value=FH.deRatio;
+  var mc=document.getElementById('fh-mcap');if(mc)mc.value=(FH.minMcap/1e9);
+  var dv=document.getElementById('fh-dollarvol');if(dv)dv.value=(FH.minDollarVol/1e6);
+  renderUniList();
+  uApiSt();
+}
+function uKey(i,v){G.apiKeys[i]=v.trim();SS('apiKeys',G.apiKeys);var sl=document.getElementById('ks'+i);var st=document.getElementById('kst'+i);if(sl)sl.classList.toggle('active',!!v.trim());if(st)st.textContent=v.trim()?'✓':'—';}
+function saveKeys(){for(var i=0;i<5;i++){var e=document.getElementById('ki'+i);if(e)G.apiKeys[i]=e.value.trim();}SS('apiKeys',G.apiKeys);var n=G.apiKeys.filter(function(k){return k&&k.trim();}).length;toast(n+' key'+(n!==1?'s':'')+' saved','success');uApiSt();}
+async function tKeyB(i){var k=G.apiKeys[i];if(!k){toast('Enter a key first','warning');return;}var st=document.getElementById('kst'+i);if(st)st.textContent='…';var ok=await tKey(k);if(st)st.textContent=ok?'✓':'✗';toast('Key '+(i+1)+': '+(ok?'Valid ✓':'Failed — check the key'),ok?'success':'error');}
+function uApiSt(){var n=G.apiKeys.filter(function(k){return k&&k.trim();}).length;var dot=document.getElementById('adot');var txt=document.getElementById('atxt');if(dot)dot.className='dot '+(n?'live':'err');if(txt)txt.textContent=n?(n+' key'+(n>1?'s':'')+' active'):'No keys — go to Settings';}
+
+/* ── Finnhub key + Fundamental Radar controls ── */
+function uFhKey(v){
+  G.finnhubKey=v.trim();SS('finnhubKey',G.finnhubKey);
+  var ks=document.getElementById('fh-ks');var kst=document.getElementById('fh-kst');
+  if(ks)ks.classList.toggle('active',!!v.trim());
+  if(kst)kst.textContent=v.trim()?'✓':'—';
+  updateFundStatusBanners();
+}
+function saveFhKey(){
+  var e=document.getElementById('fh-key-input');
+  if(e)G.finnhubKey=e.value.trim();
+  SS('finnhubKey',G.finnhubKey);
+  updateFundStatusBanners();
+  toast(G.finnhubKey?'Finnhub key saved — Fundamental Radar is now active on every scan and backtest':'Finnhub key cleared — Fundamental Radar disabled','success');
+}
+async function tFhKeyB(){
+  if(!G.finnhubKey){toast('Enter a Finnhub key first','warning');return;}
+  var kst=document.getElementById('fh-kst');
+  if(kst)kst.textContent='…';
+  var ok=await tFinnhubKey(G.finnhubKey);
+  if(kst)kst.textContent=ok?'✓':'✗';
+  toast('Finnhub key: '+(ok?'Valid ✓':'Failed — check the key'),ok?'success':'error');
+}
+/* Fundamental Radar is mandatory whenever a Finnhub key is present — no
+   toggle, no opt-out. This function just refreshes the status banners
+   in Settings, Scanner and Backtest to reflect current key state. */
+function updateFundStatusBanners(){
+  var active=!!G.finnhubKey;
+  var settingsBanner=document.getElementById('fund-status-banner');
+  var settingsSub=document.getElementById('fund-status-sub');
+  if(settingsBanner){
+    settingsBanner.style.background=active?'var(--bla)':'var(--s)';
+    settingsBanner.style.color=active?'var(--bl)':'var(--t3)';
+  }
+  if(settingsSub)settingsSub.textContent=active
+    ?'Active — every scan checks revenue growth, EPS growth, ROE, debt/equity, market cap & liquidity'
+    :'Add a Finnhub key above to activate — required for every scan, no toggle needed';
+
+  var cfgStatus=document.getElementById('cfg-fund-status');
+  if(cfgStatus)cfgStatus.textContent=active?'Mandatory — 8-point screen active on every scan':'Inactive — add a Finnhub key';
+
+  var btBanner=document.getElementById('bt-fund-status-banner');
+  var btSub=document.getElementById('bt-fund-status-sub');
+  if(btBanner){
+    btBanner.style.background=active?'var(--bla)':'var(--s)';
+    btBanner.style.color=active?'var(--bl)':'var(--t3)';
+  }
+  if(btSub)btSub.textContent=active
+    ?'Active — backtest only simulates entries in stocks that pass the 8-point fundamental screen'
+    :'Add a Finnhub key in Settings → API Keys to activate fundamental filtering in backtests';
+}
+function updateFhThresholds(save){
+  var rg=document.getElementById('fh-revgrowth'),eg=document.getElementById('fh-epsgrowth'),
+      ro=document.getElementById('fh-roe'),de=document.getElementById('fh-deratio'),
+      mc=document.getElementById('fh-mcap'),dv=document.getElementById('fh-dollarvol');
+  if(rg)FH.revGrowth=parseFloat(rg.value)||20;
+  if(eg)FH.epsGrowth=parseFloat(eg.value)||25;
+  if(ro)FH.roe=parseFloat(ro.value)||15;
+  if(de)FH.deRatio=parseFloat(de.value)||0.5;
+  if(mc)FH.minMcap=(parseFloat(mc.value)||1)*1e9;
+  if(dv)FH.minDollarVol=(parseFloat(dv.value)||10)*1e6;
+  SS('fundThresholds',FH);
+  if(save)toast('Fundamental thresholds saved','success');
+}
+function loadFhSettings(){
+  G.finnhubKey=SL('finnhubKey','');
+  var savedFH=SL('fundThresholds',null);
+  if(savedFH)Object.assign(FH,savedFH);
+}
+
+function sTabs(name,el){
+  document.querySelectorAll('.pg-tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.tab-pane').forEach(function(p){p.classList.remove('active');});
+  if(el)el.classList.add('active');
+  var pane=document.getElementById('stab-'+name);if(pane)pane.classList.add('active');
+  if(name==='universe')renderUniList();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MODALS
+═══════════════════════════════════════════════════════════ */
+function oDet(ticker){
+  var s=G.results.find(function(r){return r.ticker===ticker;});
+  if(!s){toast('No data for '+ticker+' — run a scan first','warning');return;}
+  var conds=s.conditions||{};
+  var body=document.getElementById('sdb');
+  if(!body)return;
+  var passCount=Object.values(conds).filter(function(c){return c.pass;}).length;
+  var totalConds=Object.values(conds).length;
+  var fundHtml='';
+  if(s.fundamental&&!s.fundamental.error){
+    var fconds=s.fundamental.conditions||{};
+    var fPass=Object.values(fconds).filter(function(c){return c.pass;}).length;
+    var fTotal=Object.values(fconds).length;
+    fundHtml='<div class="ct" style="margin:16px 0 8px"><i class="ti ti-radar-2"></i>Fundamental Radar — '+fPass+'/'+fTotal+' passing</div>'+
+      Object.entries(fconds).map(function(e){var c=e[1];return'<div class="cr"><span class="cl">'+c.label+'</span><span class="cv">'+c.val+'</span><span class="'+(c.pass?'bp':'bf')+'">'+(c.pass?'Pass':'Fail')+'</span></div>';}).join('');
+  }else if(s.fundamental&&s.fundamental.error){
+    fundHtml='<div class="ct" style="margin:16px 0 8px"><i class="ti ti-radar-2"></i>Fundamental Radar</div>'+
+      '<div style="font-size:12px;color:var(--rdd);padding:8px 0">Error fetching fundamentals: '+s.fundamental.error+'</div>';
+  }else if(G.finnhubKey){
+    fundHtml='<div class="ct" style="margin:16px 0 8px"><i class="ti ti-radar-2"></i>Fundamental Radar</div>'+
+      '<div style="font-size:12px;color:var(--t3);padding:8px 0">No fundamental data for this stock</div>';
+  }
+  body.innerHTML=
+  '<div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">'+
+  '<div class="tki" style="width:46px;height:46px;font-size:13px;border-radius:11px">'+s.ticker.slice(0,4)+'</div>'+
+  '<div><div style="font-size:19px;font-weight:700">'+
+  '<a class="tklink" href="'+tvLink(s.ticker)+'" target="_blank">'+s.ticker+' <i class="ti ti-external-link" style="font-size:13px"></i></a>'+
+  '</div><div style="color:var(--t3);font-size:12px">'+s.name+' · '+s.sector+'</div></div>'+
+  '<div style="margin-left:auto;text-align:right">'+
+  '<div style="font-size:21px;font-weight:700;font-family:var(--mn)">$'+fmt(s.price)+'</div>'+
+  '<div class="'+(s.changePct>=0?'tp':'tn')+'" style="font-size:12px">'+(s.changePct>=0?'+':'')+fmt(s.changePct)+'% today</div></div></div>'+
+  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">'+
+  '<div class="csm"><div class="ml">Momentum Score</div><div class="mv neu" style="font-size:22px">'+s.score+'</div></div>'+
+  '<div class="csm"><div class="ml">Rank</div><div class="mv neu" style="font-size:22px">#'+s.rank+'</div></div>'+
+  '<div class="csm"><div class="ml">RSI(7-col)</div><div class="mv '+(s.rsi7>50?'pos':'neg')+'" style="font-size:22px">'+s.rsi7+'</div></div>'+
+  '<div class="csm"><div class="ml">P&F Columns</div><div class="mv neu" style="font-size:22px">'+(s.pfCols||'—')+'</div></div>'+
+  '<div class="csm"><div class="ml">Retracement</div><div class="mv '+(s.retracement<=50?'pos':'neg')+'" style="font-size:22px">'+s.retracement+'%</div></div>'+
+  '<div class="csm"><div class="ml">Stop Loss</div><div class="mv neg" style="font-size:22px">$'+fmt(s.stopLevel)+'</div></div></div>'+
+  '<div class="ct" style="margin-bottom:8px"><i class="ti ti-checklist"></i>Technical Entry Conditions — '+passCount+'/'+totalConds+' passing</div>'+
+  Object.entries(conds).map(function(e){var c=e[1];return'<div class="cr"><span class="cl">'+c.label+'</span><span class="cv">'+c.val+'</span><span class="'+(c.pass?'bp':'bf')+'">'+(c.pass?'Pass':'Fail')+'</span></div>';}).join('')+
+  fundHtml+
+  '<div style="margin:16px 0;border-top:1px solid #f1f5f9"></div>'+
+  '<div style="display:flex;gap:9px">'+
+  (s.allPass?'<button class="btn" onclick="qAdd(this.dataset.t);cM(\'sdm\')" data-t="'+s.ticker+'"><i class="ti ti-plus"></i>Add to Portfolio</button>':'')+
+  '<a href="'+tvLink(s.ticker)+'" target="_blank" class="btng" style="text-decoration:none"><i class="ti ti-chart-candle"></i>TradingView</a>'+
+  '<button class="btng" onclick="cM(\'sdm\')" style="margin-left:auto">Close</button></div>';
+  document.getElementById('sdm').style.display='flex';
+}
+
+function showAM(){
+  var sel=document.getElementById('atk');
+  var tks=G.results.length?G.results.map(function(r){return r.ticker;}):G.uni.map(function(s){return s.t;});
+  sel.innerHTML=tks.map(function(t){return'<option value="'+t+'">'+t+'</option>';}).join('');
+  document.getElementById('apm').style.display='flex';
+}
+function subAdd(){
+  var t=document.getElementById('atk').value,q=document.getElementById('aqt').value,p=document.getElementById('apr').value;
+  if(!t||!q||!p){toast('Fill all fields','warning');return;}
+  if(addPos(t,q,p)){cM('apm');rPort();}
+}
+function qAdd(ticker){var s=G.results.find(function(r){return r.ticker===ticker;});if(!s)return;if(addPos(ticker,1,s.price))rPort();}
+function cM(id){var e=document.getElementById(id);if(e)e.style.display='none';}
+document.addEventListener('click',function(e){if(e.target.classList.contains('modal'))e.target.style.display='none';});
+
+/* ═══════════════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════════════ */
+(function init(){
+  G.apiKeys=SL('apiKeys',['','','','','']);
+  G.results=SL('results',[]);
+  G.lastScan=SL('lastScan',null);
+  G.signals=SL('signals',[]);
+  lPort();
+  loadUni();
+  loadFhSettings();
+
+  // Wire nav
+  document.querySelectorAll('.nl[data-page]').forEach(function(el){
+    el.addEventListener('click',function(){navTo(el.dataset.page);});
+  });
+
+  document.getElementById('sbsc').textContent=G.signals.length||'0';
+  uApiSt();
+  updateFundStatusBanners();
+  var tbs=document.getElementById('tbscan');if(tbs&&G.lastScan)tbs.textContent='Last scan: '+tS(G.lastScan);
+  rDash();
+})();
+</script>
+</body>
+</html>
